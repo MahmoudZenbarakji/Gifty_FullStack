@@ -1,0 +1,153 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality-and-build:
+    name: Lint, Typecheck, Test, Build & Migration Verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: gifty_ci
+          POSTGRES_USER: gifty_ci
+          POSTGRES_PASSWORD: ci_ephemeral_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U gifty_ci -d gifty_ci"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      NODE_ENV: test
+      APP_ENV: local
+      DATABASE_URL: postgresql://gifty_ci:ci_ephemeral_password@localhost:5432/gifty_ci
+      REDIS_URL: redis://localhost:6379
+      NEXT_PUBLIC_API_URL: http://localhost:4000
+      NEXT_PUBLIC_APP_ENV: staging
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build packages and apps
+        run: pnpm build
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Unit tests
+        run: pnpm test
+
+      - name: Apply Drizzle migrations & verify DB immutability invariants
+        run: |
+          pnpm db:migrate
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          -- 1. Verify append-only trigger blocks UPDATE/DELETE on audit_logs
+          INSERT INTO audit_logs (
+            correlation_id, actor_id, actor_realm, actor_role, action, outcome
+          ) VALUES (
+            'ci-corr-1', 'ci-admin', 'company_admin', 'company_super_admin', 'ci.check', 'success'
+          );
+
+          DO $$
+          BEGIN
+            UPDATE audit_logs SET action = 'tampered' WHERE correlation_id = 'ci-corr-1';
+            RAISE EXCEPTION 'Expected UPDATE on audit_logs to fail';
+          EXCEPTION WHEN others THEN
+            IF SQLERRM NOT LIKE '%append-only%' THEN
+              RAISE;
+            END IF;
+          END $$;
+
+          -- 2. Verify append-only trigger blocks UPDATE/DELETE on ledger_entries
+          INSERT INTO ledger_accounts (code, name, account_type, currency_code)
+          VALUES
+            ('CI_CASH', 'CI Cash Receivable', 'asset', 'SYP'),
+            ('CI_LIAB', 'CI Card Liability', 'liability', 'SYP');
+
+          WITH tx AS (
+            INSERT INTO ledger_transactions (
+              tx_type, reference_type, reference_id, currency_code, description,
+              created_by_actor_id, created_by_realm
+            ) VALUES (
+              'ci_issue', 'order', 'ci-ord-1', 'SYP', 'CI invariant test',
+              'ci-partner', 'partner_staff'
+            ) RETURNING id
+          )
+          INSERT INTO ledger_entries (transaction_id, account_id, direction, amount_minor, currency_code)
+          SELECT tx.id, a.id, CASE WHEN a.code = 'CI_CASH' THEN 'debit'::ledger_entry_direction ELSE 'credit'::ledger_entry_direction END, 100000, 'SYP'
+          FROM tx, ledger_accounts a WHERE a.code IN ('CI_CASH', 'CI_LIAB');
+
+          DO $$
+          BEGIN
+            DELETE FROM ledger_entries;
+            RAISE EXCEPTION 'Expected DELETE on ledger_entries to fail';
+          EXCEPTION WHEN others THEN
+            IF SQLERRM NOT LIKE '%append-only%' THEN
+              RAISE;
+            END IF;
+          END $$;
+
+          -- 3. Verify two-admin maker-checker blocks self-approval at DB level
+          INSERT INTO users (id, realm, email, display_name)
+          VALUES ('00000000-0000-0000-0000-000000000001', 'company_admin', 'admin1@example.test', 'Admin 1');
+
+          DO $$
+          BEGIN
+            INSERT INTO approval_requests (
+              action_type, target_type, target_id,
+              payload_json, before_snapshot_json, after_preview_json,
+              reason, status, requested_by_admin_id, approved_by_admin_id
+            ) VALUES (
+              'balance_adjust', 'gift_card', 'card-1',
+              '{}'::jsonb, '{}'::jsonb, '{}'::jsonb,
+              'self-approval must fail', 'approved',
+              '00000000-0000-0000-0000-000000000001',
+              '00000000-0000-0000-0000-000000000001'
+            );
+            RAISE EXCEPTION 'Expected self-approval to fail CHECK constraint';
+          EXCEPTION WHEN check_violation THEN
+            NULL;
+          END $$;
+          SQL

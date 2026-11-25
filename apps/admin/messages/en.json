@@ -1,0 +1,24 @@
+{
+  "brand": "GIFTY",
+  "surfaceBadge": "Company Admin",
+  "switchLocale": "العربية (RTL)",
+  "title": "Company Admin Dashboard — Governance & Maker-Checker",
+  "subtitle": "Phase 1 foundation for the isolated company admin surface. Enforces IP allowlisting, mandatory TOTP 2FA, RBAC, and two-admin maker-checker approval even in solo-founder operation.",
+  "footer": "Isolated Company Admin Surface — realm: company_admin (IP-Restricted)",
+  "cards": {
+    "makerCheckerTitle": "Two-Admin Maker-Checker",
+    "makerCheckerBadge": "DB-Enforced",
+    "makerCheckerBody": "Balance adjustments, deduction reversals, Redeem corrections, refunds, and settlement approvals require two distinct company-admin accounts. PostgreSQL blocks self-approval via CHECK constraint.",
+    "ledgerTitle": "Append-Only Ledger & Audit Trail",
+    "ledgerBadge": "Immutable",
+    "ledgerBody": "PostgreSQL triggers reject UPDATE and DELETE on ledger_transactions, ledger_entries, and audit_logs. Every financial correction posts new balanced compensating entries.",
+    "runtimeTitle": "Security & Hosting Controls",
+    "runtimeBadge": "Phase 1",
+    "realmLabel": "Auth Realm",
+    "realmValue": "company_admin",
+    "ipLabel": "IP Restriction",
+    "ipValue": "Cloudflare WAF + Middleware + API Guard",
+    "hostingLabel": "Locked Hosting",
+    "hostingValue": "Syria Server (Test/Prod) · Vercel (Staging Only)"
+  }
+}

@@ -1,0 +1,236 @@
+:root {
+  --gifty-bg: #f8fafc;
+  --gifty-surface: #ffffff;
+  --gifty-border: #e2e8f0;
+  --gifty-text: #0f172a;
+  --gifty-muted: #475569;
+  --gifty-accent: #0f766e;
+  --gifty-accent-soft: #ccfbf1;
+  --gifty-warn-bg: #fef3c7;
+  --gifty-warn-text: #92400e;
+  --gifty-danger-bg: #fee2e2;
+  --gifty-danger-text: #991b1b;
+  --gifty-info-bg: #e0f2fe;
+  --gifty-info-text: #075985;
+  --gifty-radius: 12px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--gifty-bg);
+  color: var(--gifty-text);
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Tahoma,
+    Arial,
+    sans-serif;
+  line-height: 1.6;
+}
+
+.gifty-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.gifty-header {
+  background: var(--gifty-surface);
+  border-bottom: 1px solid var(--gifty-border);
+  padding-block: 1rem;
+  padding-inline: 1.5rem;
+}
+
+.gifty-header-inner {
+  max-width: 1040px;
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.gifty-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.gifty-logo {
+  font-weight: 800;
+  font-size: 1.125rem;
+  letter-spacing: 0.04em;
+  color: var(--gifty-accent);
+}
+
+.gifty-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.gifty-locale-link {
+  display: inline-flex;
+  align-items: center;
+  padding-block: 0.375rem;
+  padding-inline: 0.75rem;
+  border-radius: 8px;
+  border: 1px solid var(--gifty-border);
+  color: var(--gifty-text);
+  text-decoration: none;
+  font-size: 0.875rem;
+  font-weight: 600;
+  background: var(--gifty-surface);
+}
+
+.gifty-locale-link:hover {
+  border-color: var(--gifty-accent);
+  color: var(--gifty-accent);
+}
+
+.gifty-main {
+  flex: 1;
+  width: 100%;
+  max-width: 1040px;
+  margin-inline: auto;
+  padding-block: 2rem;
+  padding-inline: 1.5rem;
+}
+
+.gifty-hero {
+  margin-bottom: 1.75rem;
+  text-align: start;
+}
+
+.gifty-hero h1 {
+  margin: 0 0 0.5rem 0;
+  font-size: 1.875rem;
+  line-height: 1.25;
+}
+
+.gifty-hero p {
+  margin: 0;
+  color: var(--gifty-muted);
+  max-width: 68ch;
+}
+
+.gifty-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.25rem;
+}
+
+.gifty-card {
+  background: var(--gifty-surface);
+  border: 1px solid var(--gifty-border);
+  border-radius: var(--gifty-radius);
+  padding: 1.25rem;
+  text-align: start;
+}
+
+.gifty-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.gifty-card-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.gifty-card-body {
+  color: var(--gifty-muted);
+  font-size: 0.9375rem;
+}
+
+.gifty-badge {
+  display: inline-flex;
+  align-items: center;
+  padding-block: 0.2rem;
+  padding-inline: 0.6rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.gifty-badge--ok {
+  background: var(--gifty-accent-soft);
+  color: var(--gifty-accent);
+}
+
+.gifty-badge--stub {
+  background: var(--gifty-warn-bg);
+  color: var(--gifty-warn-text);
+}
+
+.gifty-badge--restricted {
+  background: var(--gifty-danger-bg);
+  color: var(--gifty-danger-text);
+}
+
+.gifty-badge--info {
+  background: var(--gifty-info-bg);
+  color: var(--gifty-info-text);
+}
+
+.gifty-kv {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.gifty-kv-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 0.35rem;
+  border-bottom: 1px dashed var(--gifty-border);
+  font-size: 0.875rem;
+}
+
+.gifty-kv-row:last-child {
+  border-bottom: none;
+}
+
+.gifty-kv-row dt {
+  color: var(--gifty-muted);
+  font-weight: 500;
+}
+
+.gifty-kv-row dd {
+  margin: 0;
+  color: var(--gifty-text);
+  font-weight: 600;
+  text-align: end;
+}
+
+.gifty-footer {
+  border-top: 1px solid var(--gifty-border);
+  padding-block: 1rem;
+  padding-inline: 1.5rem;
+  color: var(--gifty-muted);
+  font-size: 0.8125rem;
+}
+
+.gifty-footer-inner {
+  max-width: 1040px;
+  margin-inline: auto;
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
