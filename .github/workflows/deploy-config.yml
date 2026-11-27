@@ -74,8 +74,9 @@ jobs:
           } > "$RUNNER_TEMP/sms.env"
           GIFTY_ENV_FILE="$RUNNER_TEMP/sms.env" deploy/scripts/deploy.sh preflight
           cfg="$(docker compose -f deploy/docker-compose.prod.yml -f deploy/docker-compose.sms-egress.yml --env-file "$RUNNER_TEMP/sms.env" config --format json)"
-          echo "$cfg" | jq -e '.services.api.networks.egress and .services.worker.networks.egress' >/dev/null
-          echo "$cfg" | jq -e '[.services | to_entries[] | select(.key != "api" and .key != "worker") | select(.value.networks.egress)] | length == 0' >/dev/null
+          echo "$cfg" | jq -e '.services.api.networks | has("egress")' >/dev/null
+          echo "$cfg" | jq -e '.services.worker.networks | has("egress")' >/dev/null
+          echo "$cfg" | jq -e '[.services | to_entries[] | select(.key != "api" and .key != "worker") | select(.value.networks // {} | has("egress"))] | length == 0' >/dev/null
           echo "$cfg" | jq -e '.services.api.environment.SMS_PROVIDER == "http"' >/dev/null
           # an HTTP provider without a URL or key must fail preflight
           sed '/^SMS_HTTP_API_KEY=/d' "$RUNNER_TEMP/sms.env" > "$RUNNER_TEMP/sms-bad.env"
