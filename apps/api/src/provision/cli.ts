@@ -25,11 +25,12 @@ Usage: node apps/api/dist/provision/cli.js <command> [options]
 Commands:
   admin           --email --name --role <${ADMIN_ROLES.join('|')}> [--reset]
   merchant        --slug --legal-name --name-ar --name-en --branch-code --branch-name-ar --branch-name-en --city
+                  [--commission-bps <0-9999>]
   merchant-staff  --merchant --email --name --role <${MERCHANT_ROLES.join('|')}> [--branch-code] [--reset]
   product         --merchant --name-ar --name-en --fixed-amounts <minor,minor,...> --min <minor> --max <minor>
                   [--validity-days 365] [--allow-custom]
   partner         --slug --legal-name --name-ar --name-en --daily-limit <minor> --total-limit <minor>
-                  --shop-code --shop-name-ar --shop-name-en --city --address [--hours "09:00-20:00"]
+                  --shop-code --shop-name-ar --shop-name-en --city --address [--hours "09:00-20:00"] [--commission-bps <0-9999>]
   partner-staff   --partner --email --name --role <${PARTNER_ROLES.join('|')}> --shop-code [--reset]
 
 Amounts are SYP minor units (1 SYP = 100). Credentials are printed ONCE; store them in a password manager.
@@ -41,6 +42,12 @@ function need(values: Record<string, string | boolean | undefined>, key: string)
     throw new Error(`Missing required option --${key}`);
   }
   return value;
+}
+
+function optionalInt(value: string | boolean | undefined): number | undefined {
+  if (typeof value !== 'string') return undefined;
+  if (!/^\d{1,5}$/.test(value)) throw new Error(`Invalid integer: ${value}`);
+  return Number(value);
 }
 
 function oneOf<T extends string>(value: string, allowed: readonly T[], label: string): T {
@@ -88,6 +95,7 @@ async function main(): Promise<void> {
       max: { type: 'string' },
       'validity-days': { type: 'string' },
       'allow-custom': { type: 'boolean' },
+      'commission-bps': { type: 'string' },
       'daily-limit': { type: 'string' },
       'total-limit': { type: 'string' },
       'shop-code': { type: 'string' },
@@ -128,6 +136,7 @@ async function main(): Promise<void> {
           branchNameAr: need(values, 'branch-name-ar'),
           branchNameEn: need(values, 'branch-name-en'),
           city: need(values, 'city'),
+          commissionBps: optionalInt(values['commission-bps']),
         });
         console.log(`Merchant ready: merchantId=${result.merchantId} branchId=${result.branchId}`);
         break;
@@ -177,6 +186,7 @@ async function main(): Promise<void> {
           city: need(values, 'city'),
           address: need(values, 'address'),
           openingHours: typeof values.hours === 'string' ? values.hours : '09:00-20:00',
+          commissionBps: optionalInt(values['commission-bps']),
         });
         console.log(`Partner ready: partnerId=${result.partnerId} shopId=${result.shopId}`);
         break;

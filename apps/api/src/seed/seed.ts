@@ -43,6 +43,9 @@ export const SEED_DEFAULTS = {
   /** Issued to the demo customer at seed time (50,000 SYP) so the merchant deduct flow can be tried at once. */
   demoCardCode: 'DEMK-2222-3333-4444',
   demoCardFaceMinor: 5_000_000n,
+  /** Demo commission rates so settlements show a non-zero commission line (basis points). */
+  merchantCommissionBps: 500,
+  partnerCommissionBps: 200,
   customerPhone: '+963911111111',
   customerName: 'Demo Customer',
   /** SYP minor units: 1 SYP = 100 minor. */
@@ -95,6 +98,7 @@ export async function seedDatabase(input: SeedInput): Promise<SeedResult> {
         legalName: 'Demo Cafe LLC',
         displayNameAr: 'مقهى ديمو',
         displayNameEn: 'Demo Cafe',
+        commissionBps: SEED_DEFAULTS.merchantCommissionBps,
       })
       .onConflictDoNothing();
     const [merchant] = await tx.select().from(merchants).where(eq(merchants.slug, SEED_DEFAULTS.merchantSlug));
@@ -109,6 +113,7 @@ export async function seedDatabase(input: SeedInput): Promise<SeedResult> {
         displayNameEn: 'Demo Exchange',
         dailyCashLimitMinor: SEED_DEFAULTS.dailyCashLimitMinor,
         totalCashLimitMinor: SEED_DEFAULTS.totalCashLimitMinor,
+        commissionBps: SEED_DEFAULTS.partnerCommissionBps,
       })
       .onConflictDoNothing();
     const [partner] = await tx.select().from(partners).where(eq(partners.slug, SEED_DEFAULTS.partnerSlug));
