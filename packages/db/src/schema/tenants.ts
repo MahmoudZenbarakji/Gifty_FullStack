@@ -3,6 +3,7 @@ import {
   bigint,
   char,
   index,
+  integer,
   pgTable,
   text,
   timestamp,
@@ -22,6 +23,8 @@ export const merchants = pgTable(
     displayNameEn: varchar('display_name_en', { length: 200 }).notNull(),
     countryCode: char('country_code', { length: 2 }).notNull().default('SY'),
     currencyCode: char('currency_code', { length: 3 }).notNull().default('SYP'),
+    /** Platform commission on settled deductions, in basis points (100 = 1%). */
+    commissionBps: integer('commission_bps').notNull().default(0),
     status: tenantStatusEnum('status').notNull().default('active'),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
@@ -67,6 +70,8 @@ export const partners = pgTable(
     totalCashLimitMinor: bigint('total_cash_limit_minor', { mode: 'bigint' })
       .notNull()
       .default(sql`0`),
+    /** Fee the partner keeps from the cash it collects, in basis points (100 = 1%). */
+    commissionBps: integer('commission_bps').notNull().default(0),
     status: tenantStatusEnum('status').notNull().default('active'),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),

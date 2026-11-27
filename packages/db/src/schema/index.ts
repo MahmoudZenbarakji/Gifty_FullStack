@@ -11,3 +11,4 @@ export * from './catalog';
 export * from './commerce';
 export * from './deductions';
 export * from './otp';
+export * from './settlements';

@@ -51,6 +51,9 @@ export const PERMISSIONS = [
   'admin:tenants:manage',
   'admin:approvals:request',
   'admin:approvals:decide',
+  'admin:settlements:read',
+  'admin:settlements:request',
+  'admin:settlements:decide',
   'admin:settlements:manage',
   'admin:disputes:manage',
   'admin:risk:manage',
@@ -107,6 +110,9 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'admin:tenants:manage',
     'admin:approvals:request',
     'admin:approvals:decide',
+    'admin:settlements:read',
+    'admin:settlements:request',
+    'admin:settlements:decide',
     'admin:settlements:manage',
     'admin:disputes:manage',
     'admin:risk:manage',
@@ -118,6 +124,9 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'admin:tenants:manage',
     'admin:approvals:request',
     'admin:approvals:decide',
+    'admin:settlements:read',
+    'admin:settlements:request',
+    'admin:settlements:decide',
   ],
   company_finance: [
     'admin:dashboard:read',
@@ -125,6 +134,9 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'admin:audit:read',
     'admin:approvals:request',
     'admin:approvals:decide',
+    'admin:settlements:read',
+    'admin:settlements:request',
+    'admin:settlements:decide',
     'admin:settlements:manage',
   ],
   company_support: [
@@ -139,7 +151,12 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'admin:audit:read',
     'admin:risk:manage',
   ],
-  company_auditor: ['admin:dashboard:read', 'admin:ledger:read', 'admin:audit:read'],
+  company_auditor: [
+    'admin:dashboard:read',
+    'admin:ledger:read',
+    'admin:audit:read',
+    'admin:settlements:read',
+  ],
 };
 
 export interface ActorContext {

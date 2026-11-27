@@ -83,7 +83,7 @@ export class PartnerCodesService {
     if (row) {
       state = effectiveCodeStatus(row.code);
       const redeemedHere = row.code.redeemedPartnerId === scope.partnerId;
-      const showDetails = state !== 'paid' || redeemedHere;
+      const showDetails = (state !== 'paid' && state !== 'voided') || redeemedHere;
       dto = showDetails
         ? {
             state,
@@ -167,6 +167,9 @@ export class PartnerCodesService {
         }
         if (code.status === 'cancelled') {
           return deny(409, 'PAYMENT_CODE_CANCELLED', 'This payment code was cancelled');
+        }
+        if (code.status === 'voided') {
+          return deny(409, 'PAYMENT_CODE_VOIDED', 'This payment code was voided by the company');
         }
         if (code.status === 'expired' || code.expiresAt.getTime() <= Date.now()) {
           await tx

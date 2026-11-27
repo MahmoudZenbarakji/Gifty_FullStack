@@ -10,8 +10,8 @@ export const APPEND_ONLY_TABLES = [
   'card_balance_corrections',
 ] as const;
 
-/** Decided requests are immutable and requests are never deleted, but pending ones are updated. */
-export const NO_DELETE_TABLES = ['approval_requests'] as const;
+/** Never deleted; pending/proposed rows still move forward through their workflow (approvals, settlements). */
+export const NO_DELETE_TABLES = ['approval_requests', 'settlements', 'settlement_items'] as const;
 
 const ROLE_NAME = /^[a-z_][a-z0-9_]{0,62}$/;
 

@@ -63,6 +63,7 @@ export const orderStatusEnum = pgEnum('order_status', [
   'paid',
   'cancelled',
   'expired',
+  'voided',
 ]);
 
 export const paymentMethodEnum = pgEnum('payment_method', [
@@ -84,6 +85,7 @@ export const paymentCodeStatusEnum = pgEnum('payment_code_status', [
   'paid',
   'expired',
   'cancelled',
+  'voided',
 ]);
 
 export const giftCardStatusEnum = pgEnum('gift_card_status', [
@@ -96,3 +98,13 @@ export const giftCardStatusEnum = pgEnum('gift_card_status', [
 ]);
 
 export const otpChannelEnum = pgEnum('otp_channel', ['sms', 'email']);
+
+export const settlementKindEnum = pgEnum('settlement_kind', ['partner_cash', 'merchant_payout']);
+
+export const settlementStatusEnum = pgEnum('settlement_status', [
+  'proposed',
+  'approved',
+  'settled',
+  'rejected',
+  'cancelled',
+]);

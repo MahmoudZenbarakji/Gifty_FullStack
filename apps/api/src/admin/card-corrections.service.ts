@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import type { ApprovalActionType, CreateApprovalBody, GiftCardStatus, LedgerLinePreviewDto } from '@gifty/contracts';
 import {
   cardBalanceCorrections,
@@ -8,6 +8,7 @@ import {
   ledgerTransactions,
   orders,
   partnerPaymentCodes,
+  settlementItems,
   type DbExecutor,
   type LedgerAccountSpec,
 } from '@gifty/db';
@@ -149,6 +150,18 @@ export class CardCorrectionsService {
         .where(eq(cardBalanceCorrections.cardDeductionId, deduction.id))
         .limit(1);
       if (already) return conflict('DEDUCTION_ALREADY_REVERSED', 'This deduction was already reversed');
+      if (lock) await lockSettlementItem(ex, deduction.id);
+      const [settled] = await ex
+        .select({ id: settlementItems.id })
+        .from(settlementItems)
+        .where(and(eq(settlementItems.cardDeductionId, deduction.id), eq(settlementItems.active, true)))
+        .limit(1);
+      if (settled) {
+        return conflict(
+          'ITEM_IN_SETTLEMENT',
+          'This deduction is part of a live settlement; reject or cancel the settlement first',
+        );
+      }
       const payable: LedgerAccountSpec = {
         code: `MERCHANT_SETTLEMENT_PAYABLE:${deduction.merchantId}:${deduction.currencyCode}`,
         name: 'Owed to the merchant for card redemptions',
@@ -187,17 +200,29 @@ export class CardCorrectionsService {
       .where(eq(partnerPaymentCodes.id, paymentCodeId))
       .limit(1);
     if (!redeem) return notFound('PAYMENT_CODE_NOT_FOUND', 'Payment code not found');
-    if (redeem.code.status !== 'paid' || !redeem.code.redeemedPartnerId || redeem.order.paymentMethod !== 'partner_cash') {
-      return conflict('NOT_A_PARTNER_REDEEM', 'Only a completed partner cash Redeem can be voided');
-    }
-    const card = await loadCard(eq(giftCards.orderId, redeem.order.id));
-    if (!card) return notFound('CARD_NOT_FOUND', 'No card was issued for this Redeem');
     const [already] = await ex
       .select({ id: cardBalanceCorrections.id })
       .from(cardBalanceCorrections)
       .where(eq(cardBalanceCorrections.partnerPaymentCodeId, redeem.code.id))
       .limit(1);
     if (already) return conflict('REDEEM_ALREADY_VOIDED', 'This Redeem was already voided');
+    if (redeem.code.status !== 'paid' || !redeem.code.redeemedPartnerId || redeem.order.paymentMethod !== 'partner_cash') {
+      return conflict('NOT_A_PARTNER_REDEEM', 'Only a completed partner cash Redeem can be voided');
+    }
+    const card = await loadCard(eq(giftCards.orderId, redeem.order.id));
+    if (!card) return notFound('CARD_NOT_FOUND', 'No card was issued for this Redeem');
+    if (lock) await lockSettlementItem(ex, redeem.code.id);
+    const [settled] = await ex
+      .select({ id: settlementItems.id })
+      .from(settlementItems)
+      .where(and(eq(settlementItems.partnerPaymentCodeId, redeem.code.id), eq(settlementItems.active, true)))
+      .limit(1);
+    if (settled) {
+      return conflict(
+        'ITEM_IN_SETTLEMENT',
+        'This Redeem is part of a live settlement; reject or cancel the settlement first',
+      );
+    }
     const [issue] = await ex
       .select({ id: ledgerTransactions.id })
       .from(ledgerTransactions)
@@ -291,6 +316,11 @@ export class CardCorrectionsService {
       })),
     };
   }
+}
+
+/** Same per-item advisory lock the settlement triggers take, so a void and a proposal cannot interleave. */
+async function lockSettlementItem(ex: DbExecutor, itemId: string): Promise<void> {
+  await ex.execute(sql`SELECT pg_advisory_xact_lock(gifty_settlement_item_lock_key(${itemId}::uuid))`);
 }
 
 function notFound(code: string, message: string): ResolvedCorrection {

@@ -7,7 +7,7 @@ import { apiGet, getSession } from '@/lib/server';
 
 export const dynamic = 'force-dynamic';
 
-const STATUSES = ['pending_payment', 'paid', 'cancelled', 'expired'] as const;
+const STATUSES = ['pending_payment', 'paid', 'cancelled', 'expired', 'voided'] as const;
 const UUID = /^[0-9a-f-]{36}$/i;
 
 export default async function OrdersPage({

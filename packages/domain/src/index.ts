@@ -8,3 +8,4 @@ export * from './payment-code';
 export * from './state-machines';
 export * from './totp';
 export * from './webhook-signature';
+export * from './settlement';
