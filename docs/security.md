@@ -117,8 +117,10 @@ Findings from the review:
 CI (`.github/workflows/security.yml`) runs on every PR, push to master, and weekly:
 
 - `pnpm audit --prod` fails on any high or critical advisory except the accepted exceptions below.
-- CodeQL (JavaScript/TypeScript, `security-extended`), dependency review on PRs, a gitleaks secret scan
-  (`.gitleaks.toml` allowlists the documented local-development fixtures only), and shellcheck on `deploy/scripts`.
+- CodeQL (JavaScript/TypeScript, `security-extended`; SARIF is kept as a build artifact because the private repository has no
+  GitHub Advanced Security, so there is no Security tab and no GitHub dependency-review action), a gitleaks secret scan
+  (`.gitleaks.toml` allowlists the documented local-development fixtures only), and shellcheck on `deploy/scripts`
+  (in the deploy workflow).
 - Dependabot opens weekly grouped npm updates and monthly updates for GitHub Actions and Docker.
 
 State at the time of this phase (`pnpm audit`):

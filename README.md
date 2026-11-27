@@ -120,7 +120,7 @@ pnpm db:migrate   # Apply SQL migrations to DATABASE_URL
 
 Observability: every service exposes `/health/live` and `/health/ready` (the API and worker also expose Prometheus `/metrics` on internal networks only) and logs structured JSON with correlation ids. The Compose `monitoring` profile adds Prometheus, Alertmanager, Grafana and Loki.
 
-CI runs build, typecheck, lint and tests (also as the least-privilege DB role), DB invariants, a security workflow (dependency audit, CodeQL, dependency review, secret scan) and a deploy workflow that builds the images and boots the full production stack.
+CI runs build, typecheck, lint and tests (also as the least-privilege DB role), DB invariants, a security workflow (dependency audit, CodeQL, secret scan) and a deploy workflow that builds the images and boots the full production stack.
 
 ## Architecture & Phase Scope
 

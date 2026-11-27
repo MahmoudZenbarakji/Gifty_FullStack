@@ -36,11 +36,10 @@ jobs:
         # docs/security.md ("Accepted advisories"). Remove an ID from IGNORED when it is fixed.
         run: |
           set -euo pipefail
-          IGNORED="${IGNORED_ADVISORIES}"
           pnpm audit --prod --audit-level high --json > audit-prod.json || true
           node -e '
             const audit = JSON.parse(require("fs").readFileSync("audit-prod.json", "utf8"));
-            const ignored = new Set(process.env.IGNORED.split(",").filter(Boolean));
+            const ignored = new Set(process.env.IGNORED_ADVISORIES.split(",").filter(Boolean));
             const bad = Object.values(audit.advisories || {}).filter(
               (a) => ["high", "critical"].includes(a.severity) && !ignored.has(a.module_name + "@" + a.github_advisory_id),
             );
@@ -68,20 +67,18 @@ jobs:
         with:
           languages: javascript-typescript
           queries: security-extended
+      # The repository is private without GitHub Advanced Security, so results cannot be uploaded to the
+      # Security tab. Analysis still runs and the SARIF file is kept as a build artifact. Switch `upload`
+      # to `always` and remove the artifact step if GHAS is ever enabled.
       - uses: github/codeql-action/analyze@v3
-
-  dependency-review:
-    name: Dependency review
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/dependency-review-action@v4
         with:
-          fail-on-severity: high
+          upload: never
+          output: codeql-results
+      - uses: actions/upload-artifact@v4
+        with:
+          name: codeql-sarif
+          path: codeql-results
+          retention-days: 30
 
   secret-scan:
     name: Secret scan (gitleaks)
