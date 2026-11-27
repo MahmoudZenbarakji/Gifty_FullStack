@@ -5,7 +5,10 @@ import { ONLINE_RAILS } from '@gifty/contracts';
 import QRCode from 'qrcode';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowIcon, CheckIcon } from './Icons';
+import { MerchantAvatar } from './MerchantArt';
 import { Link } from '@/i18n/navigation';
+import { brandVars } from '@/lib/brand';
 import { ApiCallError, callApi, newIdempotencyKey } from '@/lib/client';
 import { dateTime, money } from '@/lib/format';
 
@@ -22,7 +25,7 @@ function PaymentQr({ code }: { code: string }) {
       cancelled = true;
     };
   }, [code]);
-  return src ? <img className="gifty-qr" src={src} alt={code} width={220} height={220} /> : null;
+  return src ? <img className="gw-qr" src={src} alt={code} width={220} height={220} /> : null;
 }
 
 export function OrderView({ initial, locale }: { initial: OrderDto; locale: string }) {
@@ -94,75 +97,95 @@ export function OrderView({ initial, locale }: { initial: OrderDto; locale: stri
     run(() => callApi<OrderDto>(`/api/bff/orders/${order.id}/pay/online/simulate`, { body: { outcome } }));
 
   const merchantName = locale === 'ar' ? order.merchantNameAr : order.merchantNameEn;
-  const tone = order.status === 'paid' ? 'ok' : order.status === 'pending_payment' ? 'stub' : 'restricted';
+  const tone = order.status === 'paid' ? 'ok' : order.status === 'pending_payment' ? 'wait' : 'bad';
+  const hasPayment = order.paymentCode !== null || order.paymentIntent !== null;
+  const stage = order.status === 'paid' ? 3 : order.status === 'pending_payment' ? (hasPayment ? 2 : 1) : 1;
+  const closed = order.status === 'expired' || order.status === 'cancelled' || order.status === 'voided';
 
   return (
-    <div className="gifty-stack">
-      <section className="gifty-card">
-        <div className="gifty-card-header">
-          <h2 className="gifty-card-title">{t('detailTitle', { number: order.orderNumber })}</h2>
-          <span className={`gifty-badge gifty-badge--${tone}`} data-testid="order-status">
+    <div className="gw-stack">
+      <section className="gw-order-head gw-enter" style={brandVars(order.merchantBrandColor, order.merchantId)}>
+        <MerchantAvatar name={merchantName} color={order.merchantBrandColor} seed={order.merchantId} />
+        <div className="gw-order-head-main">
+          <span className="gw-muted">
+            {t('orderNumber')} <span dir="ltr">{order.orderNumber}</span>
+          </span>
+          <h2>{merchantName}</h2>
+        </div>
+        <div className="gw-order-head-side">
+          <strong className="gw-amount-lg">{money(order.amountMinor, order.currencyCode, locale)}</strong>
+          <span className={`gw-badge gw-badge--${tone}`} data-testid="order-status">
             {t(`statuses.${order.status}`)}
           </span>
         </div>
-        <dl className="gifty-kv">
-          <div className="gifty-kv-row"><dt>{t('merchant')}</dt><dd>{merchantName}</dd></div>
-          <div className="gifty-kv-row"><dt>{t('amount')}</dt><dd className="gifty-amount">{money(order.amountMinor, order.currencyCode, locale)}</dd></div>
-        </dl>
       </section>
 
+      {!closed ? (
+        <ol className="gw-progress gw-enter" style={{ ['--i' as string]: 1 }} aria-label={t('stepsLabel')}>
+          {(['stepChoose', 'stepPay', 'stepCard'] as const).map((key, index) => (
+            <li key={key} data-state={index + 1 < stage ? 'done' : index + 1 === stage ? 'now' : 'todo'}>
+              <span className="gw-progress-dot">{index + 1 < stage || stage === 3 ? <CheckIcon /> : index + 1}</span>
+              {t(key)}
+            </li>
+          ))}
+        </ol>
+      ) : null}
+
       {order.status === 'paid' ? (
-        <section className="gifty-card" role="status">
-          <p className="gifty-alert gifty-alert--success"><strong>{t('paidTitle')}</strong> {t('paidBody')}</p>
+        <section className="gw-panel gw-panel--success gw-enter" role="status">
+          <h3>{t('paidTitle')}</h3>
+          <p>{t('paidBody')}</p>
           {order.cardId ? (
-            <p>
-              <Link className="gifty-btn" href={`/cards/${order.cardId}`}>{t('viewCard')}</Link>
-            </p>
+            <Link className="gw-btn" href={`/cards/${order.cardId}`}>
+              {t('viewCard')}
+              <ArrowIcon />
+            </Link>
           ) : null}
         </section>
       ) : null}
 
       {order.status === 'voided' ? (
-        <p className="gifty-alert gifty-alert--error" role="status" data-testid="order-voided">
+        <p className="gw-error" role="status" data-testid="order-voided">
           <strong>{t('voidedTitle')}</strong> {t('voidedBody')}
         </p>
       ) : null}
 
       {order.status === 'expired' || order.status === 'cancelled' ? (
-        <p className="gifty-alert gifty-alert--error" role="status">
+        <p className="gw-error" role="status">
           <strong>{t('expiredTitle')}</strong> {t('expiredBody')}
         </p>
       ) : null}
 
-      {order.status === 'pending_payment' && !order.paymentCode && !order.paymentIntent ? (
-        <section className="gifty-card">
-          <h2 className="gifty-card-title">{t('choosePayment')}</h2>
-          <div className="gifty-stack">
-            <button className="gifty-btn gifty-btn--block" type="button" disabled={busy} onClick={payCash}>
-              {t('payCash')}
-            </button>
-            <p className="gifty-muted">{t('payOnline')}</p>
-            <div className="gifty-chips">
-              {ONLINE_RAILS.map((rail) => (
-                <button key={rail} className="gifty-chip" type="button" disabled={busy} onClick={() => payOnline(rail)}>
-                  {t(`rails.${rail}`)}
-                </button>
-              ))}
-            </div>
-            <p className="gifty-muted">{t('stubNote')}</p>
+      {order.status === 'pending_payment' && !hasPayment ? (
+        <section className="gw-panel gw-enter" style={{ ['--i' as string]: 2 }}>
+          <h3>{t('choosePayment')}</h3>
+          <button className="gw-option" type="button" disabled={busy} onClick={payCash}>
+            <span className="gw-option-title">{t('payCash')}</span>
+            <ArrowIcon />
+          </button>
+          <p className="gw-label">{t('payOnline')}</p>
+          <div className="gw-rails">
+            {ONLINE_RAILS.map((rail) => (
+              <button key={rail} className="gw-rail" type="button" disabled={busy} onClick={() => payOnline(rail)}>
+                {t(`rails.${rail}`)}
+              </button>
+            ))}
           </div>
+          <p className="gw-hint">{t('stubNote')}</p>
         </section>
       ) : null}
 
       {order.status === 'pending_payment' && order.paymentCode ? (
-        <section className="gifty-card" aria-live="polite">
-          <h2 className="gifty-card-title">{t('cashTitle')}</h2>
-          <div className="gifty-stack">
+        <section className="gw-ticket gw-enter" aria-live="polite" style={{ ['--i' as string]: 2 }}>
+          <h3>{t('cashTitle')}</h3>
+          <div className="gw-ticket-body">
             <PaymentQr code={order.paymentCode.code} />
-            <p className="gifty-code" data-testid="payment-code">{order.paymentCode.code}</p>
-            <div className="gifty-row">
+            <div className="gw-ticket-main">
+              <p className="gw-code" data-testid="payment-code">
+                {order.paymentCode.code}
+              </p>
               <button
-                className="gifty-btn gifty-btn--secondary"
+                className="gw-btn gw-btn--ghost"
                 type="button"
                 onClick={async () => {
                   await navigator.clipboard?.writeText(order.paymentCode?.code ?? '');
@@ -171,25 +194,37 @@ export function OrderView({ initial, locale }: { initial: OrderDto; locale: stri
               >
                 {copied ? t('copied') : t('copy')}
               </button>
+              <p>{t('cashInstructions')}</p>
+              <p className="gw-hint">{t('cashExpires', { date: dateTime(order.paymentCode.expiresAt, locale) })}</p>
             </div>
-            <p>{t('cashInstructions')}</p>
-            <p className="gifty-muted">{t('cashExpires', { date: dateTime(order.paymentCode.expiresAt, locale) })}</p>
-            <p className="gifty-alert gifty-alert--info">{t('waiting')} · {live ? t('live') : t('polling')}</p>
           </div>
+          <p className="gw-note gw-pulse">
+            {t('waiting')} · {live ? t('live') : t('polling')}
+          </p>
         </section>
       ) : null}
 
       {order.status === 'pending_payment' && order.paymentIntent ? (
-        <section className="gifty-card">
-          <p className="gifty-alert gifty-alert--info">{t('stubNote')} · {t(`rails.${order.paymentIntent.rail}`)}</p>
-          <div className="gifty-row">
-            <button className="gifty-btn" type="button" disabled={busy} onClick={() => simulate('succeeded')}>{t('simulateSuccess')}</button>
-            <button className="gifty-btn gifty-btn--secondary" type="button" disabled={busy} onClick={() => simulate('failed')}>{t('simulateFail')}</button>
+        <section className="gw-panel gw-enter" style={{ ['--i' as string]: 2 }}>
+          <p className="gw-note">
+            {t('stubNote')} · {t(`rails.${order.paymentIntent.rail}`)}
+          </p>
+          <div className="gw-row">
+            <button className="gw-btn" type="button" disabled={busy} onClick={() => simulate('succeeded')}>
+              {t('simulateSuccess')}
+            </button>
+            <button className="gw-btn gw-btn--ghost" type="button" disabled={busy} onClick={() => simulate('failed')}>
+              {t('simulateFail')}
+            </button>
           </div>
         </section>
       ) : null}
 
-      {error ? <p className="gifty-alert gifty-alert--error" role="alert">{error}</p> : null}
+      {error ? (
+        <p className="gw-error" role="alert">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }

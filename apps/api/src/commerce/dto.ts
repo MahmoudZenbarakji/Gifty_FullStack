@@ -55,7 +55,7 @@ export function toPaymentCodeDto(code: CodeRow): PaymentCodeDto {
 
 export function toCardSummary(
   card: typeof giftCards.$inferSelect,
-  merchant: { displayNameAr: string; displayNameEn: string },
+  merchant: { displayNameAr: string; displayNameEn: string; category?: string | null; brandColor?: string | null },
 ): CardSummaryDto {
   const expired =
     card.expiresAt.getTime() <= Date.now() && card.status !== 'blocked' && card.status !== 'voided';
@@ -65,6 +65,8 @@ export function toCardSummary(
     status: expired ? 'expired' : card.status,
     merchantNameAr: merchant.displayNameAr,
     merchantNameEn: merchant.displayNameEn,
+    merchantCategory: merchant.category ?? null,
+    merchantBrandColor: merchant.brandColor ?? null,
     balanceMinor: card.balanceMinor.toString(),
     faceValueMinor: card.faceValueMinor.toString(),
     currencyCode: card.currencyCode,
@@ -120,6 +122,8 @@ export async function loadOrderDtos(ex: DbExecutor, where: SQL | undefined, limi
       merchantId: order.merchantId,
       merchantNameAr: merchant.displayNameAr,
       merchantNameEn: merchant.displayNameEn,
+      merchantCategory: merchant.category,
+      merchantBrandColor: merchant.brandColor,
       productId: order.productId,
       createdAt: order.createdAt.toISOString(),
       paidAt: order.paidAt ? order.paidAt.toISOString() : null,

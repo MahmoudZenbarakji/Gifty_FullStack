@@ -2,9 +2,23 @@
 
 import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
+import { ArrowIcon } from './Icons';
 import { ApiCallError, callApi } from '@/lib/client';
 
-export function LoginForm({ locale }: { locale: string }) {
+export interface DemoPhone {
+  readonly phone: string;
+  readonly label: string;
+}
+
+export function LoginForm({
+  locale,
+  nextPath = '/',
+  demoPhones = [],
+}: {
+  locale: string;
+  nextPath?: string;
+  demoPhones?: readonly DemoPhone[];
+}) {
   const t = useTranslations('auth');
   const [phone, setPhone] = useState('');
   const [name, setName] = useState('');
@@ -28,6 +42,7 @@ export function LoginForm({ locale }: { locale: string }) {
         body: { channel: 'sms', destination: phone },
       });
       setDevCode(result.devCode ?? null);
+      setCode('');
       setStep('code');
     } catch (err) {
       setError(describe(err));
@@ -50,7 +65,7 @@ export function LoginForm({ locale }: { locale: string }) {
           ...(name.trim() ? { displayName: name.trim() } : {}),
         },
       });
-      window.location.reload();
+      window.location.assign(`/${locale}${nextPath === '/' ? '' : nextPath}`);
     } catch (err) {
       setError(describe(err));
       setBusy(false);
@@ -58,14 +73,34 @@ export function LoginForm({ locale }: { locale: string }) {
   }
 
   return (
-    <form className="gifty-stack" onSubmit={step === 'phone' ? requestCode : verify} noValidate>
+    <form className="gw-form" onSubmit={step === 'phone' ? requestCode : verify} noValidate>
       {step === 'phone' ? (
         <>
-          <div className="gifty-field">
+          {demoPhones.length > 0 ? (
+            <div className="gw-demo" data-testid="demo-banner">
+              <strong>{t('devBannerTitle')}</strong>
+              <span>{t('devBannerBody')}</span>
+              <div className="gw-demo-phones">
+                {demoPhones.map((demo) => (
+                  <button
+                    key={demo.phone}
+                    type="button"
+                    className="gw-demo-phone"
+                    aria-pressed={phone === demo.phone}
+                    onClick={() => setPhone(demo.phone)}
+                  >
+                    <span dir="ltr">{demo.phone}</span>
+                    <small>{demo.label}</small>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
+          <div className="gw-field">
             <label htmlFor="phone">{t('phone')}</label>
             <input
               id="phone"
-              className="gifty-input"
+              className="gw-input"
               type="tel"
               inputMode="tel"
               autoComplete="tel"
@@ -76,27 +111,34 @@ export function LoginForm({ locale }: { locale: string }) {
               required
             />
           </div>
-          <div className="gifty-field">
+          <div className="gw-field">
             <label htmlFor="name">{t('name')}</label>
-            <input id="name" className="gifty-input" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
+            <input id="name" className="gw-input" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
           </div>
-          <button className="gifty-btn gifty-btn--block" type="submit" disabled={busy || phone.trim().length < 9}>
+          <button className="gw-btn gw-btn--block" type="submit" disabled={busy || phone.trim().length < 9}>
             {busy ? t('sending') : t('sendCode')}
+            <ArrowIcon />
           </button>
         </>
       ) : (
         <>
-          <p className="gifty-alert gifty-alert--info" role="status">{t('codeSent')}</p>
+          <p className="gw-note" role="status">
+            {t('codeSent', { phone })}
+          </p>
           {devCode ? (
-            <p className="gifty-alert gifty-alert--info" data-testid="dev-otp" dir="auto">
-              {t('devCode', { code: devCode })}
-            </p>
+            <div className="gw-devcode" data-testid="dev-otp">
+              <span>{t('devCodeTitle')}</span>
+              <strong dir="ltr">{devCode}</strong>
+              <button type="button" className="gw-link-btn" onClick={() => setCode(devCode)}>
+                {t('useCode')}
+              </button>
+            </div>
           ) : null}
-          <div className="gifty-field">
+          <div className="gw-field">
             <label htmlFor="code">{t('code')}</label>
             <input
               id="code"
-              className="gifty-input"
+              className="gw-input gw-input--code"
               inputMode="numeric"
               autoComplete="one-time-code"
               dir="ltr"
@@ -106,16 +148,19 @@ export function LoginForm({ locale }: { locale: string }) {
               required
             />
           </div>
-          <button className="gifty-btn gifty-btn--block" type="submit" disabled={busy || code.length !== 6}>
+          <button className="gw-btn gw-btn--block" type="submit" disabled={busy || code.length !== 6}>
             {busy ? t('verifying') : t('verify')}
+            <ArrowIcon />
           </button>
-          <button className="gifty-btn gifty-btn--secondary gifty-btn--block" type="button" onClick={() => setStep('phone')}>
+          <button className="gw-btn gw-btn--ghost gw-btn--block" type="button" onClick={() => setStep('phone')}>
             {t('changeNumber')}
           </button>
         </>
       )}
       {error ? (
-        <p className="gifty-alert gifty-alert--error" role="alert">{error}</p>
+        <p className="gw-error" role="alert">
+          {error}
+        </p>
       ) : null}
     </form>
   );

@@ -3,11 +3,22 @@
 import type { ProductDto } from '@gifty/contracts';
 import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
+import { ArrowIcon } from './Icons';
 import { useRouter } from '@/i18n/navigation';
 import { ApiCallError, callApi, newIdempotencyKey } from '@/lib/client';
 import { money } from '@/lib/format';
 
-export function BuyForm({ product, locale, signedIn }: { product: ProductDto; locale: string; signedIn: boolean }) {
+export function BuyForm({
+  product,
+  locale,
+  signedIn,
+  nextPath = '/',
+}: {
+  product: ProductDto;
+  locale: string;
+  signedIn: boolean;
+  nextPath?: string;
+}) {
   const t = useTranslations('buy');
   const router = useRouter();
   const [selected, setSelected] = useState<string | null>(product.fixedAmountsMinor[0] ?? null);
@@ -23,7 +34,7 @@ export function BuyForm({ product, locale, signedIn }: { product: ProductDto; lo
     event.preventDefault();
     if (!amountMinor) return;
     if (!signedIn) {
-      setError(t('errors.signIn'));
+      router.push(`/login?next=${encodeURIComponent(nextPath)}`);
       return;
     }
     setBusy(true);
@@ -41,15 +52,17 @@ export function BuyForm({ product, locale, signedIn }: { product: ProductDto; lo
   }
 
   return (
-    <form className="gifty-stack" onSubmit={submit}>
-      <div className="gifty-field">
-        <span id={`amount-${product.id}`} className="gifty-muted">{t('amount')}</span>
-        <div className="gifty-chips" role="group" aria-labelledby={`amount-${product.id}`}>
+    <form className="gw-form" onSubmit={submit}>
+      <div className="gw-field">
+        <span id={`amount-${product.id}`} className="gw-label">
+          {t('heading')}
+        </span>
+        <div className="gw-amounts" role="group" aria-labelledby={`amount-${product.id}`}>
           {product.fixedAmountsMinor.map((value) => (
             <button
               key={value}
               type="button"
-              className="gifty-chip"
+              className="gw-amount"
               aria-pressed={!custom.trim() && selected === value}
               onClick={() => {
                 setSelected(value);
@@ -62,17 +75,17 @@ export function BuyForm({ product, locale, signedIn }: { product: ProductDto; lo
         </div>
       </div>
       {product.allowCustomAmount ? (
-        <div className="gifty-field">
+        <div className="gw-field">
           <label htmlFor={`custom-${product.id}`}>{t('custom')}</label>
           <input
             id={`custom-${product.id}`}
-            className="gifty-input"
+            className="gw-input"
             inputMode="numeric"
             dir="ltr"
             value={custom}
             onChange={(e) => setCustom(e.target.value.replace(/\D/g, ''))}
           />
-          <span className="gifty-muted">
+          <span className="gw-hint">
             {t('range', {
               min: money(product.minAmountMinor, product.currencyCode, locale),
               max: money(product.maxAmountMinor, product.currencyCode, locale),
@@ -80,11 +93,20 @@ export function BuyForm({ product, locale, signedIn }: { product: ProductDto; lo
           </span>
         </div>
       ) : null}
-      <span className="gifty-muted">{t('validity', { days: product.validityDays })}</span>
-      <button className="gifty-btn gifty-btn--block" type="submit" disabled={busy || !amountMinor}>
-        {busy ? t('creating') : t('buy')}
+      <div className="gw-total">
+        <span>{t('total')}</span>
+        <strong>{amountMinor ? money(amountMinor, product.currencyCode, locale) : '—'}</strong>
+      </div>
+      <span className="gw-hint">{t('validity', { days: product.validityDays })}</span>
+      <button className="gw-btn gw-btn--block" type="submit" disabled={busy || !amountMinor}>
+        {busy ? t('creating') : signedIn ? t('buy') : t('signInToContinue')}
+        <ArrowIcon />
       </button>
-      {error ? <p className="gifty-alert gifty-alert--error" role="alert">{error}</p> : null}
+      {error ? (
+        <p className="gw-error" role="alert">
+          {error}
+        </p>
+      ) : null}
     </form>
   );
 }

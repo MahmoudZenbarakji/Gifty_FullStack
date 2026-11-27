@@ -24,6 +24,8 @@ export interface MerchantDto {
   readonly displayNameAr: string;
   readonly displayNameEn: string;
   readonly currencyCode: string;
+  readonly category: string | null;
+  readonly brandColor: string | null;
   readonly products: readonly ProductDto[];
 }
 
@@ -57,6 +59,8 @@ export interface OrderDto {
   readonly merchantId: string;
   readonly merchantNameAr: string;
   readonly merchantNameEn: string;
+  readonly merchantCategory?: string | null;
+  readonly merchantBrandColor?: string | null;
   readonly productId: string;
   readonly createdAt: string;
   readonly paidAt: string | null;
@@ -76,6 +80,8 @@ export interface CardSummaryDto {
   readonly status: GiftCardStatus;
   readonly merchantNameAr: string;
   readonly merchantNameEn: string;
+  readonly merchantCategory?: string | null;
+  readonly merchantBrandColor?: string | null;
   readonly balanceMinor: string;
   readonly faceValueMinor: string;
   readonly currencyCode: string;

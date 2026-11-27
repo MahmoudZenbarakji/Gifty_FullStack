@@ -8,7 +8,8 @@ useDefault = true
 [allowlist]
 description = "Local dev/test fixtures"
 paths = [
-  '''apps/api/src/seed/seed\.ts''',
+  '''apps/api/src/seed/.*''',
+  '''docs/local-demo\.md''',
   '''apps/api/src/config/app-config\.ts''',
   '''apps/api/src/__tests__/.*''',
   '''packages/contracts/src/__tests__/.*''',
