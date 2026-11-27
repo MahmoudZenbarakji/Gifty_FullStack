@@ -1,52 +1,109 @@
-import { KeyValueList, SurfaceCard, SurfaceShell } from '@gifty/ui';
-import { getTranslations } from 'next-intl/server';
+import type { AdminOverviewDto, ApprovalListDto } from '@gifty/contracts';
+import { SurfaceCard } from '@gifty/ui';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { AppFrame } from '@/components/AppFrame';
+import { ApprovalTable } from '@/components/ApprovalTable';
+import { LoginForm } from '@/components/LoginForm';
+import { Link } from '@/i18n/navigation';
+import { dateTime, money } from '@/lib/format';
+import { apiGet, getSession } from '@/lib/server';
 
-export default async function AdminHomePage({
-  params,
-}: {
-  params: Promise<{ locale: string }>;
-}) {
+export const dynamic = 'force-dynamic';
+
+export default async function AdminHomePage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
+  setRequestLocale(locale);
   const t = await getTranslations();
-  const nextLocale = locale === 'ar' ? 'en' : 'ar';
+  const session = await getSession();
+
+  if (!session) {
+    return (
+      <AppFrame locale={locale} session={null} title={t('login.title')} subtitle={t('login.subtitle')}>
+        <SurfaceCard title={t('login.title')} badge={{ label: 'TOTP', tone: 'restricted' }}>
+          <LoginForm />
+        </SurfaceCard>
+      </AppFrame>
+    );
+  }
+
+  const [overview, pending] = await Promise.all([
+    apiGet<AdminOverviewDto>('/admin/overview'),
+    apiGet<ApprovalListDto>('/admin/approvals?status=pending'),
+  ]);
+  const data = overview.data;
+  const rules = t.raw('overview.rules') as string[];
 
   return (
-    <SurfaceShell
-      brandLabel={t('brand')}
-      surfaceBadge={t('surfaceBadge')}
-      surfaceTone="restricted"
-      switchLocaleHref={`/${nextLocale}`}
-      switchLocaleLabel={t('switchLocale')}
-      title={t('title')}
-      subtitle={t('subtitle')}
-      footerNote={t('footer')}
-    >
-      <SurfaceCard
-        title={t('cards.makerCheckerTitle')}
-        badge={{ label: t('cards.makerCheckerBadge'), tone: 'restricted' }}
-      >
-        <p>{t('cards.makerCheckerBody')}</p>
+    <AppFrame locale={locale} session={session} title={t('overview.title')} subtitle={t('overview.subtitle')}>
+      {data ? (
+        <div className="gifty-wide gifty-stack">
+          <div className="gifty-kpis" data-testid="kpis">
+            {(
+              [
+                ['customers', data.customers],
+                ['cardsIssued', data.cardsIssued],
+                ['cardsWithBalance', data.cardsWithBalance],
+                ['ordersPaid', data.ordersPaid],
+                ['ordersPending', data.ordersPending],
+                ['pendingApprovals', data.pendingApprovals],
+              ] as const
+            ).map(([key, value]) => (
+              <div key={key} className="gifty-kpi">
+                <span className="gifty-muted">{t(`overview.${key}`)}</span>
+                <strong data-testid={`kpi-${key}`}>{value.toLocaleString(locale === 'ar' ? 'ar-SY' : 'en-US')}</strong>
+              </div>
+            ))}
+          </div>
+          <p className="gifty-muted">{t('overview.generatedAt', { time: dateTime(data.generatedAt, locale) })}</p>
+        </div>
+      ) : null}
+
+      {data ? (
+        <SurfaceCard
+          title={t('overview.ledgerTitle')}
+          badge={
+            data.ledger.ok
+              ? { label: t('overview.ledgerOk'), tone: 'ok' }
+              : { label: t('overview.ledgerBroken', { count: data.ledger.findings }), tone: 'restricted' }
+          }
+        >
+          <dl className="gifty-kv">
+            {data.outstandingLiability.map((row) => (
+              <div key={`l-${row.currencyCode}`} className="gifty-kv-row">
+                <dt>{t('overview.liability')}</dt>
+                <dd data-testid="liability">{money(row.amountMinor, row.currencyCode, locale)}</dd>
+              </div>
+            ))}
+            {data.partnerCashHeld.map((row) => (
+              <div key={`c-${row.currencyCode}`} className="gifty-kv-row">
+                <dt>{t('overview.cashHeld')}</dt>
+                <dd>{money(row.amountMinor, row.currencyCode, locale)}</dd>
+              </div>
+            ))}
+          </dl>
+        </SurfaceCard>
+      ) : null}
+
+      <SurfaceCard title={t('overview.rulesTitle')} badge={{ label: 'Maker-Checker', tone: 'restricted' }}>
+        <ul>
+          {rules.map((rule) => (
+            <li key={rule}>{rule}</li>
+          ))}
+        </ul>
       </SurfaceCard>
 
-      <SurfaceCard
-        title={t('cards.ledgerTitle')}
-        badge={{ label: t('cards.ledgerBadge'), tone: 'ok' }}
-      >
-        <p>{t('cards.ledgerBody')}</p>
-      </SurfaceCard>
-
-      <SurfaceCard
-        title={t('cards.runtimeTitle')}
-        badge={{ label: t('cards.runtimeBadge'), tone: 'info' }}
-      >
-        <KeyValueList
-          items={[
-            { label: t('cards.realmLabel'), value: t('cards.realmValue') },
-            { label: t('cards.ipLabel'), value: t('cards.ipValue') },
-            { label: t('cards.hostingLabel'), value: t('cards.hostingValue') },
-          ]}
-        />
-      </SurfaceCard>
-    </SurfaceShell>
+      <div className="gifty-wide">
+        <SurfaceCard title={t('overview.pendingTitle')}>
+          {pending.data && pending.data.items.length > 0 ? (
+            <ApprovalTable items={pending.data.items.slice(0, 10)} locale={locale} viewerId={session.id} />
+          ) : (
+            <p className="gifty-muted">{t('overview.none')}</p>
+          )}
+          <p>
+            <Link href="/approvals">{t('overview.viewAll')}</Link>
+          </p>
+        </SurfaceCard>
+      </div>
+    </AppFrame>
   );
 }

@@ -448,6 +448,66 @@ a.gifty-list-item:hover {
   margin: 0.75rem 0;
 }
 
+.gifty-table-wrap {
+  overflow-x: auto;
+}
+
+.gifty-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.gifty-table th,
+.gifty-table td {
+  text-align: start;
+  padding-block: 0.55rem;
+  padding-inline: 0.6rem;
+  border-block-end: 1px solid var(--gifty-border);
+  vertical-align: top;
+}
+
+.gifty-table code {
+  word-break: break-all;
+}
+
+.gifty-table th {
+  color: var(--gifty-muted);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.gifty-table tbody tr:hover {
+  background: var(--gifty-bg);
+}
+
+.gifty-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.75rem;
+}
+
+.gifty-kpi {
+  padding-block: 0.8rem;
+  padding-inline: 1rem;
+  border: 1px solid var(--gifty-border);
+  border-radius: var(--gifty-radius);
+  background: var(--gifty-surface);
+}
+
+.gifty-kpi strong {
+  display: block;
+  font-size: 1.35rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.gifty-subnav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+}
+
 @media print {
   .gifty-header,
   .gifty-footer,

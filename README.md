@@ -1,4 +1,4 @@
-# Project GIFTY — Full-Stack Monorepo (Phase 1 + Phase 2 + Phase 3)
+# Project GIFTY — Full-Stack Monorepo (Phases 1–4)
 
 Financial-grade gift card platform built for the **Syria launch market** with four isolated web surfaces, a modular-monolith API, BullMQ background workers, and a PostgreSQL 16 append-only double-entry ledger.
 
@@ -88,6 +88,12 @@ Financial-grade gift card platform built for the **Syria launch market** with fo
 1. Open `http://localhost:3001/ar` and sign in as `cashier@demo-cafe.gifty.test` (password and TOTP secret are printed by `pnpm db:seed`).
 2. Enter the seeded card code `DEMK-2222-3333-4444`, look it up, enter an amount up to the balance and press **Deduct** once.
 3. Open the receipt (print or download), then check **My cards** for the demo customer: the balance and history are updated.
+
+### Try the Phase 4 admin corrections (maker-checker)
+
+1. Open `http://localhost:3003/ar` (from an allowlisted IP — `ADMIN_IP_ALLOWLIST`, default localhost) and sign in as `requester@admin.gifty.test`; password and TOTP secret are printed by `pnpm db:seed`.
+2. Under **Cards**, search for `DEMK-2222-3333-4444`, choose a correction (balance adjustment, reverse a merchant deduction, or void a partner Redeem), give a reason and submit. The request page shows the before/after balance and the exact ledger lines; the requester cannot approve it.
+3. Sign out, sign in as `approver@admin.gifty.test` (its own TOTP secret), open **Approvals** and approve. The card balance, the ledger lines on the card page and the audit log update; the customer's card history shows an adjustment.
 
 `pnpm dev` starts the API, worker and all web apps; the worker is required for live updates and notifications.
 
