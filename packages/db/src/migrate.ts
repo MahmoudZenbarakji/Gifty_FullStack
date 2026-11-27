@@ -1,6 +1,5 @@
-import path from 'node:path';
-import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { createDatabase } from './client';
+import { MIGRATIONS_FOLDER, runMigrations } from './migrate-lib';
 
 async function main(): Promise<void> {
   const databaseUrl = process.env.DATABASE_URL;
@@ -10,9 +9,8 @@ async function main(): Promise<void> {
 
   const { db, pool } = createDatabase(databaseUrl);
   try {
-    const migrationsFolder = path.resolve(__dirname, '../drizzle');
-    await migrate(db, { migrationsFolder });
-    console.log('Migrations applied successfully from', migrationsFolder);
+    await runMigrations(db);
+    console.log('Migrations applied successfully from', MIGRATIONS_FOLDER);
   } finally {
     await pool.end();
   }

@@ -57,3 +57,41 @@ export const idempotencyStatusEnum = pgEnum('idempotency_status', [
 ]);
 
 export const outboxStatusEnum = pgEnum('outbox_status', ['pending', 'published', 'failed']);
+
+export const orderStatusEnum = pgEnum('order_status', [
+  'pending_payment',
+  'paid',
+  'cancelled',
+  'expired',
+]);
+
+export const paymentMethodEnum = pgEnum('payment_method', [
+  'bank_card',
+  'syriatel_cash',
+  'mtn_cash',
+  'shamcash',
+  'partner_cash',
+]);
+
+export const paymentIntentStatusEnum = pgEnum('payment_intent_status', [
+  'initiated',
+  'succeeded',
+  'failed',
+]);
+
+export const paymentCodeStatusEnum = pgEnum('payment_code_status', [
+  'pending',
+  'paid',
+  'expired',
+  'cancelled',
+]);
+
+export const giftCardStatusEnum = pgEnum('gift_card_status', [
+  'active',
+  'partially_used',
+  'fully_used',
+  'expired',
+  'blocked',
+]);
+
+export const otpChannelEnum = pgEnum('otp_channel', ['sms', 'email']);
