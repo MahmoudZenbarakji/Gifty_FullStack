@@ -43,7 +43,7 @@ import { AdminReadService } from './admin-read.service';
 import { ApprovalsService } from './approvals.service';
 
 const APPROVAL_STATUSES: readonly (ApprovalStatus | 'all')[] = ['pending', 'approved', 'rejected', 'cancelled', 'all'];
-const ORDER_STATUSES: readonly OrderStatus[] = ['pending_payment', 'paid', 'cancelled', 'expired'];
+const ORDER_STATUSES: readonly OrderStatus[] = ['pending_payment', 'paid', 'cancelled', 'expired', 'voided'];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function optionalUuid(value: string | undefined, field: string): string | undefined {

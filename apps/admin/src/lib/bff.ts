@@ -3,9 +3,11 @@ import { SESSION_COOKIE, apiBaseUrl } from './server';
 
 const UUID = '[0-9a-f-]{36}';
 const ALLOWED_GET = new RegExp(
-  `^admin/((me|overview|customers|cards|orders|audit-logs|approvals)|cards/${UUID}|approvals/${UUID})$`,
+  `^admin/((me|overview|customers|cards|orders|audit-logs|approvals|settlements|settlements/preview|reports/settlements|reports/settlements\\.csv)|cards/${UUID}|approvals/${UUID}|settlements/${UUID}|settlements/${UUID}/items\\.csv)$`,
 );
-const ALLOWED_POST = new RegExp(`^admin/(cards/search|approvals|approvals/${UUID}/(approve|reject|cancel))$`);
+const ALLOWED_POST = new RegExp(
+  `^admin/(cards/search|approvals|approvals/${UUID}/(approve|reject|cancel)|settlements|settlements/${UUID}/(approve|reject|cancel|mark-settled))$`,
+);
 
 /**
  * Same-origin check for state-changing calls (on top of the SameSite=Strict cookie). Browsers
@@ -60,6 +62,10 @@ export async function proxyToApi(request: NextRequest, segments: readonly string
 
   const responseHeaders = new Headers();
   responseHeaders.set('content-type', upstream.headers.get('content-type') ?? 'application/json');
+  const disposition = upstream.headers.get('content-disposition');
+  if (disposition) responseHeaders.set('content-disposition', disposition);
+  const truncated = upstream.headers.get('x-report-truncated');
+  if (truncated) responseHeaders.set('x-report-truncated', truncated);
   responseHeaders.set('cache-control', 'no-store');
   return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
 }

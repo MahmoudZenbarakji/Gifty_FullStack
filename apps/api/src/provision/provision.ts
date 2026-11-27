@@ -11,7 +11,7 @@ import {
   users,
   type GiftyDatabase,
 } from '@gifty/db';
-import { encryptString, generateTotpSecret, hashPassword, parseHexKey } from '@gifty/domain';
+import { encryptString, generateTotpSecret, hashPassword, MAX_COMMISSION_BPS, parseHexKey } from '@gifty/domain';
 
 export const ADMIN_ROLES = [
   'company_super_admin',
@@ -167,6 +167,13 @@ export async function provisionAdmin(
   });
 }
 
+function validCommissionBps(value: number): number {
+  if (!Number.isInteger(value) || value < 0 || value > MAX_COMMISSION_BPS) {
+    throw new Error(`commission-bps must be an integer between 0 and ${MAX_COMMISSION_BPS}`);
+  }
+  return value;
+}
+
 export interface MerchantInput {
   readonly slug: string;
   readonly legalName: string;
@@ -176,6 +183,8 @@ export interface MerchantInput {
   readonly branchNameAr: string;
   readonly branchNameEn: string;
   readonly city: string;
+  /** Platform commission in basis points on settled spend; leave unset to keep the current rate. */
+  readonly commissionBps?: number;
 }
 
 export async function provisionMerchant(
@@ -190,8 +199,15 @@ export async function provisionMerchant(
         legalName: input.legalName,
         displayNameAr: input.nameAr,
         displayNameEn: input.nameEn,
+        ...(input.commissionBps === undefined ? {} : { commissionBps: validCommissionBps(input.commissionBps) }),
       })
       .onConflictDoNothing();
+    if (input.commissionBps !== undefined) {
+      await tx
+        .update(merchants)
+        .set({ commissionBps: validCommissionBps(input.commissionBps) })
+        .where(eq(merchants.slug, input.slug));
+    }
     const [merchant] = await tx.select().from(merchants).where(eq(merchants.slug, input.slug));
     if (!merchant) throw new Error('provision: merchant missing');
     const [existingBranch] = await tx
@@ -219,6 +235,7 @@ export async function provisionMerchant(
   await audit(ctx, 'provision.merchant_ensured', 'merchant', result.merchantId, {
     slug: input.slug,
     branchCode: input.branchCode,
+    commissionBps: input.commissionBps ?? null,
   });
   return result;
 }
@@ -306,6 +323,8 @@ export interface PartnerInput {
   readonly city: string;
   readonly address: string;
   readonly openingHours: string;
+  /** Commission in basis points withheld from remitted cash; leave unset to keep the current rate. */
+  readonly commissionBps?: number;
 }
 
 export async function provisionPartner(
@@ -322,8 +341,15 @@ export async function provisionPartner(
         displayNameEn: input.nameEn,
         dailyCashLimitMinor: input.dailyCashLimitMinor,
         totalCashLimitMinor: input.totalCashLimitMinor,
+        ...(input.commissionBps === undefined ? {} : { commissionBps: validCommissionBps(input.commissionBps) }),
       })
       .onConflictDoNothing();
+    if (input.commissionBps !== undefined) {
+      await tx
+        .update(partners)
+        .set({ commissionBps: validCommissionBps(input.commissionBps) })
+        .where(eq(partners.slug, input.slug));
+    }
     const [partner] = await tx.select().from(partners).where(eq(partners.slug, input.slug));
     if (!partner) throw new Error('provision: partner missing');
     const [existingShop] = await tx
@@ -355,6 +381,7 @@ export async function provisionPartner(
     shopCode: input.shopCode,
     dailyCashLimitMinor: input.dailyCashLimitMinor.toString(),
     totalCashLimitMinor: input.totalCashLimitMinor.toString(),
+    commissionBps: input.commissionBps ?? null,
   });
   return result;
 }

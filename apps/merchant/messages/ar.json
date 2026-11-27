@@ -7,7 +7,8 @@
   "nav": {
     "deduct": "خصم",
     "transactions": "العمليات",
-    "logout": "تسجيل الخروج"
+    "logout": "تسجيل الخروج",
+    "reports": "التقارير"
   },
   "login": {
     "title": "تسجيل دخول التاجر",
@@ -97,5 +98,65 @@
     "footer": "شكرًا لكم. احتفظوا بهذا الإيصال.",
     "print": "طباعة",
     "download": "تنزيل"
+  },
+  "reports": {
+    "title": "التقارير",
+    "subtitle": "الإنفاق في فروعك والعمليات المعكوسة والدفعات المستلمة من GIFTY.",
+    "from": "من",
+    "to": "إلى (شاملاً)",
+    "apply": "تطبيق",
+    "summary": "الملخص",
+    "noAccess": "دورك لا يتيح عرض التقارير. اطلب ذلك من مدير التاجر.",
+    "unavailable": "التقارير غير متاحة حالياً.",
+    "receiptCount": "الإيصالات",
+    "deductionVolume": "إنفاق البطاقات",
+    "averageReceipt": "متوسط الإيصال",
+    "reversed": "معكوسة من دعم GIFTY",
+    "netVolume": "صافي الإنفاق",
+    "commission": "عمولة GIFTY ({rate})",
+    "payout": "صافي الدفعة من GIFTY",
+    "progress": {
+      "title": "تقدم الدفعات",
+      "unsettled": "غير مسوّى بعد",
+      "pending": "ضمن تسوية مفتوحة",
+      "settled": "مدفوع",
+      "hint": "تُستثنى الإيصالات المعكوسة. يعتمد التسوية مسؤولان من GIFTY."
+    },
+    "byBranch": "حسب الفرع",
+    "branch": "الفرع",
+    "byStaff": "حسب الكاشير (أعلى 50)",
+    "cashier": "الكاشير",
+    "byDay": "حسب اليوم (بتوقيت دمشق)",
+    "day": "اليوم",
+    "receipts": "الإيصالات",
+    "exportCsv": "تنزيل CSV",
+    "truncated": "عدد الصفوف كبير: يُعرض أول 5000. ضيّق الفترة.",
+    "empty": "لا توجد إيصالات في هذه الفترة.",
+    "receipt": "الإيصال",
+    "time": "الوقت",
+    "card": "البطاقة",
+    "amount": "المبلغ",
+    "status": "الحالة",
+    "settlement": "التسوية",
+    "previewNote": "يُعرض أحدث {count}. نزّل ملف CSV لكل الصفوف.",
+    "rowStatus": {
+      "completed": "مكتمل",
+      "reversed": "معكوس"
+    },
+    "settlementStatus": {
+      "proposed": "مقترحة",
+      "approved": "معتمدة",
+      "settled": "مدفوعة",
+      "rejected": "مرفوضة",
+      "cancelled": "ملغاة"
+    },
+    "settlements": "الدفعات من GIFTY",
+    "noSettlements": "لا توجد تسويات معتمدة بعد.",
+    "settlementNumber": "الرقم",
+    "periodCol": "الفترة",
+    "gross": "الإنفاق",
+    "commissionCol": "العمولة",
+    "net": "صافي الدفعة",
+    "reference": "مرجع الدفع"
   }
 }

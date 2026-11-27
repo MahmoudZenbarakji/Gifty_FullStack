@@ -11,6 +11,8 @@ import { PartnerController } from '../partner/partner.controller';
 import { PartnerCodesService } from '../partner/partner-codes.service';
 import { PaymentWebhookService } from '../payments/payment-webhook.service';
 import { PaymentsController } from '../payments/payments.controller';
+import { MerchantReportsController, PartnerReportsController } from '../reports/tenant-reports.controllers';
+import { ReportsService } from '../reports/reports.service';
 import { StubPaymentProvider } from '../payments/stub-payment.provider';
 import { CatalogController } from './catalog.controller';
 import { OrdersController } from './orders.controller';
@@ -25,6 +27,8 @@ import { OrdersService } from './orders.service';
     CardsController,
     PartnerController,
     MerchantController,
+    PartnerReportsController,
+    MerchantReportsController,
     PaymentsController,
   ],
   providers: [
@@ -36,6 +40,7 @@ import { OrdersService } from './orders.service';
     PartnerCodesService,
     MerchantCardsService,
     LiveEventsService,
+    ReportsService,
   ],
   exports: [StubPaymentProvider],
 })

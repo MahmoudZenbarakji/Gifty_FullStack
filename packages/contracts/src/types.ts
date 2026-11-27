@@ -1,6 +1,6 @@
-export type OrderStatus = 'pending_payment' | 'paid' | 'cancelled' | 'expired';
+export type OrderStatus = 'pending_payment' | 'paid' | 'cancelled' | 'expired' | 'voided';
 export type PaymentMethod = 'bank_card' | 'syriatel_cash' | 'mtn_cash' | 'shamcash' | 'partner_cash';
-export type PaymentCodeStatus = 'pending' | 'paid' | 'expired' | 'cancelled';
+export type PaymentCodeStatus = 'pending' | 'paid' | 'expired' | 'cancelled' | 'voided';
 export type GiftCardStatus = 'active' | 'partially_used' | 'fully_used' | 'expired' | 'blocked' | 'voided';
 
 export interface ProductDto {
@@ -134,7 +134,7 @@ export interface OtpRequestResultDto {
   readonly devCode?: string;
 }
 
-export type PartnerLookupState = 'pending' | 'paid' | 'expired' | 'cancelled' | 'invalid';
+export type PartnerLookupState = 'pending' | 'paid' | 'expired' | 'cancelled' | 'voided' | 'invalid';
 
 export interface PartnerLookupDto {
   readonly state: PartnerLookupState;

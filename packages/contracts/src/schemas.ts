@@ -113,3 +113,31 @@ export const rejectApprovalSchema = z.object({
   reason: z.string().trim().min(5, 'reason must be at least 5 characters').max(1000),
 });
 export type RejectApprovalBody = z.infer<typeof rejectApprovalSchema>;
+
+const dateOnlySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'date must be YYYY-MM-DD');
+
+export const SETTLEMENT_KINDS = ['partner_cash', 'merchant_payout'] as const;
+export const SETTLEMENT_STATUSES = ['proposed', 'approved', 'settled', 'rejected', 'cancelled'] as const;
+
+export const proposeSettlementSchema = z.object({
+  kind: z.enum(SETTLEMENT_KINDS),
+  subjectId: z.string().uuid(),
+  from: dateOnlySchema,
+  to: dateOnlySchema,
+  reason: z.string().trim().min(5, 'reason must be at least 5 characters').max(500),
+});
+export type ProposeSettlementBody = z.infer<typeof proposeSettlementSchema>;
+
+export const previewSettlementSchema = proposeSettlementSchema.omit({ reason: true });
+export type PreviewSettlementQuery = z.infer<typeof previewSettlementSchema>;
+
+export const approveSettlementSchema = approveApprovalSchema;
+export type ApproveSettlementBody = ApproveApprovalBody;
+
+export const rejectSettlementSchema = rejectApprovalSchema;
+export type RejectSettlementBody = RejectApprovalBody;
+
+export const markSettlementSettledSchema = z.object({
+  paymentReference: z.string().trim().min(3, 'reference must be at least 3 characters').max(120),
+});
+export type MarkSettlementSettledBody = z.infer<typeof markSettlementSettledSchema>;

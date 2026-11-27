@@ -7,7 +7,8 @@
   "nav": {
     "redeem": "Redeem",
     "redemptions": "Today's redemptions",
-    "logout": "Sign out"
+    "logout": "Sign out",
+    "reports": "Reports"
   },
   "login": {
     "title": "Partner sign in",
@@ -45,7 +46,8 @@
       "paid": "This code has already been redeemed.",
       "expired": "This code has expired.",
       "cancelled": "This code was cancelled.",
-      "invalid": "Code not found. Check the digits and try again."
+      "invalid": "Code not found. Check the digits and try again.",
+      "voided": "This code was voided by GIFTY support."
     },
     "errors": {
       "ALREADY_REDEEMED": "This code has already been redeemed.",
@@ -57,7 +59,8 @@
       "LOOKUP_TEMPORARILY_LOCKED": "Too many invalid lookups. Try again in a few minutes.",
       "RATE_LIMITED": "Too many invalid lookups. Try again in a few minutes.",
       "UNAUTHORIZED": "Your session ended. Please sign in again.",
-      "generic": "Something went wrong. Please try again."
+      "generic": "Something went wrong. Please try again.",
+      "PAYMENT_CODE_VOIDED": "This code was voided by GIFTY support."
     }
   },
   "redemptions": {
@@ -67,5 +70,61 @@
     "empty": "No redemptions yet today.",
     "order": "Order",
     "time": "Time"
+  },
+  "reports": {
+    "title": "Reports",
+    "subtitle": "Cash redeemed at your shops, adjustments and what has been settled with GIFTY.",
+    "from": "From",
+    "to": "To (inclusive)",
+    "apply": "Apply",
+    "summary": "Summary",
+    "noAccess": "Your role cannot view reports. Ask a partner admin.",
+    "unavailable": "Reports are unavailable right now.",
+    "redeemCount": "Redeems",
+    "redeemVolume": "Cash redeemed",
+    "voided": "Voided by GIFTY support",
+    "netVolume": "Net cash held",
+    "commission": "Commission ({rate})",
+    "remittance": "Net to remit to GIFTY",
+    "progress": {
+      "title": "Settlement progress",
+      "unsettled": "Not yet settled",
+      "pending": "In an open settlement",
+      "settled": "Settled",
+      "hint": "Voided Redeems are excluded. Settlements are approved by two GIFTY administrators."
+    },
+    "byShop": "By shop",
+    "shop": "Shop",
+    "byDay": "By day (Damascus time)",
+    "day": "Day",
+    "redemptions": "Redemptions",
+    "exportCsv": "Download CSV",
+    "truncated": "Too many rows: showing the first 5000. Narrow the period.",
+    "empty": "No redemptions in this period.",
+    "order": "Order",
+    "time": "Time",
+    "amount": "Amount",
+    "status": "Status",
+    "settlement": "Settlement",
+    "previewNote": "Showing the latest {count}. Download the CSV for all rows.",
+    "rowStatus": {
+      "paid": "Paid",
+      "voided": "Voided"
+    },
+    "settlementStatus": {
+      "proposed": "Proposed",
+      "approved": "Approved",
+      "settled": "Settled",
+      "rejected": "Rejected",
+      "cancelled": "Cancelled"
+    },
+    "settlements": "Settlements with GIFTY",
+    "noSettlements": "No approved settlements yet.",
+    "settlementNumber": "Number",
+    "periodCol": "Period",
+    "gross": "Cash collected",
+    "commissionCol": "Commission",
+    "net": "Net remitted",
+    "reference": "Payment reference"
   }
 }

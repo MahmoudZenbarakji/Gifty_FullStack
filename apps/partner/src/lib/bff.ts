@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { SESSION_COOKIE, apiBaseUrl } from './server';
 
-const ALLOWED_GET = /^(partner\/redemptions$|auth\/me$)/;
+const ALLOWED_GET = /^(partner\/redemptions$|auth\/me$|partner\/settlements$|partner\/reports\/(summary|redemptions|redemptions\.csv)$)/;
 const ALLOWED_POST = /^(partner\/payment-codes\/lookup$|partner\/payment-codes\/[0-9a-f-]{36}\/redeem$)/;
 
 /** Same-origin check for state-changing calls (defence in depth on top of SameSite=Lax). */
@@ -53,6 +53,10 @@ export async function proxyToApi(request: NextRequest, segments: readonly string
 
   const responseHeaders = new Headers();
   responseHeaders.set('content-type', upstream.headers.get('content-type') ?? 'application/json');
+  const disposition = upstream.headers.get('content-disposition');
+  if (disposition) responseHeaders.set('content-disposition', disposition);
+  const truncated = upstream.headers.get('x-report-truncated');
+  if (truncated) responseHeaders.set('x-report-truncated', truncated);
   responseHeaders.set('cache-control', 'no-store');
   responseHeaders.set('x-accel-buffering', 'no');
   return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });

@@ -87,12 +87,15 @@
       "pending_payment": "Awaiting payment",
       "paid": "Paid",
       "cancelled": "Cancelled",
-      "expired": "Expired"
+      "expired": "Expired",
+      "voided": "Voided"
     },
     "errors": {
       "generic": "Something went wrong. Please try again.",
       "ORDER_NOT_PAYABLE": "This order can no longer be paid."
-    }
+    },
+    "voidedTitle": "This order was voided.",
+    "voidedBody": "GIFTY support voided the payment and the card can no longer be used."
   },
   "cards": {
     "title": "My cards",

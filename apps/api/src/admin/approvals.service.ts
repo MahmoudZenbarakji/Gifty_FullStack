@@ -16,6 +16,8 @@ import {
   enqueueOutboxEvent,
   ensureLedgerAccount,
   giftCards,
+  orders,
+  partnerPaymentCodes,
   postLedgerTransaction,
   runIdempotent,
   users,
@@ -295,6 +297,19 @@ export class ApprovalsService {
           })
           .returning({ id: cardBalanceCorrections.id });
         if (!correction) throw new Error('Failed to insert card correction');
+
+        if (payload.paymentCodeId) {
+          const [voidedCode] = await tx
+            .update(partnerPaymentCodes)
+            .set({ status: 'voided', updatedAt: now })
+            .where(and(eq(partnerPaymentCodes.id, payload.paymentCodeId), eq(partnerPaymentCodes.status, 'paid')))
+            .returning({ orderId: partnerPaymentCodes.orderId });
+          if (!voidedCode) throw new Error('Voided Redeem payment code was not in the paid state');
+          await tx
+            .update(orders)
+            .set({ status: 'voided', updatedAt: now })
+            .where(and(eq(orders.id, voidedCode.orderId), eq(orders.status, 'paid')));
+        }
 
         await tx
           .update(approvalRequests)
