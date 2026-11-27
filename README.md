@@ -1,4 +1,4 @@
-# Project GIFTY — Full-Stack Monorepo (Phases 1–4)
+# Project GIFTY — Full-Stack Monorepo (Phases 1–7)
 
 Financial-grade gift card platform built for the **Syria launch market** with four isolated web surfaces, a modular-monolith API, BullMQ background workers, and a PostgreSQL 16 append-only double-entry ledger.
 
@@ -97,6 +97,13 @@ Financial-grade gift card platform built for the **Syria launch market** with fo
 1. Open `http://localhost:3003/ar` (from an allowlisted IP — `ADMIN_IP_ALLOWLIST`, default localhost) and sign in as `requester@admin.gifty.test`; password and TOTP secret are printed by `pnpm db:seed`.
 2. Under **Cards**, search for `DEMK-2222-3333-4444`, choose a correction (balance adjustment, reverse a merchant deduction, or void a partner Redeem), give a reason and submit. The request page shows the before/after balance and the exact ledger lines; the requester cannot approve it.
 3. Sign out, sign in as `approver@admin.gifty.test` (its own TOTP secret), open **Approvals** and approve. The card balance, the ledger lines on the card page and the audit log update; the customer's card history shows an adjustment.
+
+### Try the Phase 7 settlements and reports
+
+1. Provision with a commission, or use the seed (merchant 5%, partner 2%): `pnpm --filter @gifty/api provision partner ... --commission-bps 200`.
+2. After a few Redeems and deductions, open **Reports** in the partner (`:3002`) and merchant (`:3001`) apps as a shop/branch manager or admin: pick a period, review totals and download CSV.
+3. As `requester@admin.gifty.test` open **Settlements -> New settlement**, choose the partner or merchant and a period, preview the ledger lines and send for approval.
+4. Sign in as `approver@admin.gifty.test`, open the settlement and approve; then confirm the cash movement with a payment reference. The partner/merchant **Reports** page shows the settlement and progress.
 
 `pnpm dev` starts the API, worker and all web apps; the worker is required for live updates and notifications.
 
