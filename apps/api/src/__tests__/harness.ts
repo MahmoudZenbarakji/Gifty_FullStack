@@ -71,6 +71,18 @@ export interface Harness {
     role?: 'merchant_cashier' | 'merchant_branch_manager' | 'merchant_admin';
   }): Promise<string>;
   createMerchant(): Promise<{ merchantId: string; branchId: string; productId: string }>;
+  adminLogin(
+    email: string,
+    password: string,
+    totpSecret: string,
+    headers?: Record<string, string>,
+  ): Promise<ApiResponse>;
+  createAdminStaff(
+    role?: 'company_super_admin' | 'company_operations' | 'company_finance' | 'company_support' | 'company_auditor',
+  ): Promise<{ email: string; password: string; totpSecret: string; userId: string }>;
+  adminToken(
+    role?: 'company_super_admin' | 'company_operations' | 'company_finance' | 'company_support' | 'company_auditor',
+  ): Promise<{ token: string; userId: string }>;
   issueCard(input: {
     merchantId?: string;
     productId?: string;
@@ -269,6 +281,36 @@ export async function startHarness(): Promise<Harness> {
         .returning();
       if (!branch || !product) throw new Error('merchant fixtures insert failed');
       return { merchantId: merchant.id, branchId: branch.id, productId: product.id };
+    },
+    adminLogin(email, password, totpSecret, headers) {
+      return api('POST', '/auth/admin/login', { body: { email, password, totpCode: totpCode(totpSecret) }, headers });
+    },
+    async createAdminStaff(role = 'company_operations') {
+      const email = `admin-${randomBytes(5).toString('hex')}@admin.gifty.test`;
+      const password = `Pw-${randomBytes(9).toString('hex')}`;
+      const totpSecret = generateTotpSecret();
+      const [user] = await db.db
+        .insert(users)
+        .values({
+          realm: 'company_admin',
+          email,
+          displayName: `Admin ${role}`,
+          passwordHash: await hashPassword(password),
+          totpEnabled: true,
+          totpSecretEncrypted: encryptString(keyBytes, 1, totpSecret),
+        })
+        .returning();
+      if (!user) throw new Error('admin insert failed');
+      await db.db.insert(userRoles).values({ userId: user.id, realm: 'company_admin', role });
+      return { email, password, totpSecret, userId: user.id };
+    },
+    async adminToken(role = 'company_operations') {
+      const staff = await harness.createAdminStaff(role);
+      const login = await harness.adminLogin(staff.email, staff.password, staff.totpSecret);
+      if (login.status !== 200 && login.status !== 201) {
+        throw new Error(`admin login failed: ${login.status} ${JSON.stringify(login.body)}`);
+      }
+      return { token: login.body.token as string, userId: staff.userId };
     },
     async issueCard({ merchantId = seed.merchantId, productId, amountMinor = 10_000_000n, ownerId, expiresAt }) {
       const owner = ownerId ?? seed.customerId;

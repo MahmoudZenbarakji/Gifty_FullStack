@@ -57,7 +57,8 @@ export function toCardSummary(
   card: typeof giftCards.$inferSelect,
   merchant: { displayNameAr: string; displayNameEn: string },
 ): CardSummaryDto {
-  const expired = card.expiresAt.getTime() <= Date.now() && card.status !== 'blocked';
+  const expired =
+    card.expiresAt.getTime() <= Date.now() && card.status !== 'blocked' && card.status !== 'voided';
   return {
     id: card.id,
     maskedCode: maskCardCode(card.codeLast4),

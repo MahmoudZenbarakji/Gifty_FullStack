@@ -21,6 +21,8 @@ async function main(): Promise<void> {
     console.log(`  merchant admin  : ${SEED_DEFAULTS.merchantAdminEmail} / ${SEED_DEFAULTS.merchantPassword} (all branches)`);
     console.log(`  merchant TOTP   : ${SEED_DEFAULTS.merchantTotpSecret} (add to an authenticator app)`);
     console.log(`  demo card code  : ${SEED_DEFAULTS.demoCardCode} (Demo Cafe, 50,000 SYP, owned by the demo customer)`);
+    console.log(`  admin requester : ${SEED_DEFAULTS.adminRequesterEmail} / ${SEED_DEFAULTS.adminPassword} (TOTP ${SEED_DEFAULTS.adminRequesterTotpSecret})`);
+    console.log(`  admin approver  : ${SEED_DEFAULTS.adminApproverEmail} / ${SEED_DEFAULTS.adminPassword} (TOTP ${SEED_DEFAULTS.adminApproverTotpSecret})`);
     console.log(`  ids            : merchant=${result.merchantId} partner=${result.partnerId} shop=${result.shopId}`);
   } finally {
     await handle.pool.end();

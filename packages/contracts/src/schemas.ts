@@ -75,3 +75,40 @@ export const deductCardSchema = z.object({
   branchId: z.string().uuid().optional(),
 });
 export type DeductCardBody = z.infer<typeof deductCardSchema>;
+
+export const adminLoginSchema = partnerLoginSchema;
+export type AdminLoginBody = PartnerLoginBody;
+
+/** Every maker-checker request and rejection must say why; the text is stored and audited. */
+const correctionReasonSchema = z.string().trim().min(10, 'reason must be at least 10 characters').max(1000);
+
+export const createApprovalSchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('balance_adjustment'),
+    cardId: z.string().uuid(),
+    direction: z.enum(['credit', 'debit']),
+    amountMinor: minorUnitsString,
+    reason: correctionReasonSchema,
+  }),
+  z.object({
+    type: z.literal('deduction_reversal'),
+    deductionId: z.string().uuid(),
+    reason: correctionReasonSchema,
+  }),
+  z.object({
+    type: z.literal('redeem_void'),
+    paymentCodeId: z.string().uuid(),
+    reason: correctionReasonSchema,
+  }),
+]);
+export type CreateApprovalBody = z.infer<typeof createApprovalSchema>;
+
+export const approveApprovalSchema = z.object({
+  note: z.string().trim().max(500).optional(),
+});
+export type ApproveApprovalBody = z.infer<typeof approveApprovalSchema>;
+
+export const rejectApprovalSchema = z.object({
+  reason: z.string().trim().min(5, 'reason must be at least 5 characters').max(1000),
+});
+export type RejectApprovalBody = z.infer<typeof rejectApprovalSchema>;

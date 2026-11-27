@@ -1,5 +1,6 @@
 export * from './aead';
 export * from './card-code';
+export * from './card-correction';
 export * from './contact';
 export * from './otp';
 export * from './password';

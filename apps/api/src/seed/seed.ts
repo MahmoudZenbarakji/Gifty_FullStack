@@ -48,6 +48,12 @@ export const SEED_DEFAULTS = {
   /** SYP minor units: 1 SYP = 100 minor. */
   dailyCashLimitMinor: 500_000_000n,
   totalCashLimitMinor: 5_000_000_000n,
+  /** Company admins: each needs its own authenticator entry; they approve each other's requests. */
+  adminRequesterEmail: 'requester@admin.gifty.test',
+  adminApproverEmail: 'approver@admin.gifty.test',
+  adminPassword: 'Admin#Local1234',
+  adminRequesterTotpSecret: 'MFRGGZDFMZTWQ2LK',
+  adminApproverTotpSecret: 'ONSWG4TFOQYTEMZU',
 } as const;
 
 export interface SeedInput {
@@ -71,6 +77,8 @@ export interface SeedResult {
   readonly merchantManagerId: string;
   readonly merchantAdminId: string;
   readonly demoCardId: string | null;
+  readonly adminRequesterId: string;
+  readonly adminApproverId: string;
 }
 
 export async function seedDatabase(input: SeedInput): Promise<SeedResult> {
@@ -371,7 +379,60 @@ export async function seedDatabase(input: SeedInput): Promise<SeedResult> {
       }
     }
 
+    // Two company admins so one can request a correction and the other approve it (maker-checker).
+    const adminPasswordHash = await hashPassword(SEED_DEFAULTS.adminPassword);
+    const upsertAdmin = async (
+      email: string,
+      displayName: string,
+      role: 'company_operations' | 'company_finance',
+      totpSecret: string,
+    ): Promise<string> => {
+      const adminTotp = encryptString(keyBytes, 1, totpSecret);
+      await tx
+        .insert(users)
+        .values({
+          realm: 'company_admin',
+          email,
+          displayName,
+          passwordHash: adminPasswordHash,
+          totpEnabled: true,
+          totpSecretEncrypted: adminTotp,
+          preferredLocale: 'ar',
+        })
+        .onConflictDoUpdate({
+          target: [users.realm, users.email],
+          set: {
+            passwordHash: adminPasswordHash,
+            totpEnabled: true,
+            totpSecretEncrypted: adminTotp,
+            updatedAt: sql`now()`,
+          },
+        });
+      const [user] = await tx
+        .select()
+        .from(users)
+        .where(sql`${users.realm} = 'company_admin' AND ${users.email} = ${email}`);
+      if (!user) throw new Error('seed: admin user missing');
+      await tx.delete(userRoles).where(eq(userRoles.userId, user.id));
+      await tx.insert(userRoles).values({ userId: user.id, realm: 'company_admin', role });
+      return user.id;
+    };
+    const adminRequesterId = await upsertAdmin(
+      SEED_DEFAULTS.adminRequesterEmail,
+      'مسؤول العمليات',
+      'company_operations',
+      SEED_DEFAULTS.adminRequesterTotpSecret,
+    );
+    const adminApproverId = await upsertAdmin(
+      SEED_DEFAULTS.adminApproverEmail,
+      'مسؤول المالية',
+      'company_finance',
+      SEED_DEFAULTS.adminApproverTotpSecret,
+    );
+
     return {
+      adminRequesterId,
+      adminApproverId,
       merchantId: merchant.id,
       partnerId: partner.id,
       shopId: shop.id,

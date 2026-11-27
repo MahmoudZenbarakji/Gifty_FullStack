@@ -63,6 +63,7 @@ export const giftCards = pgTable(
       'chk_gift_cards_fully_used_zero',
       sql`${table.status} <> 'fully_used' OR ${table.balanceMinor} = 0`,
     ),
+    check('chk_gift_cards_voided_zero', sql`${table.status}::text <> 'voided' OR ${table.balanceMinor} = 0`),
     unique('uq_gift_cards_id_merchant').on(table.id, table.merchantId),
     index('idx_gift_cards_merchant').on(table.merchantId),
   ],

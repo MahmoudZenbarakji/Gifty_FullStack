@@ -58,6 +58,25 @@ export class SessionService {
       );
   }
 
+  /**
+   * Admin sessions end after ADMIN_SESSION_IDLE_MINUTES without a request. Activity is recorded at
+   * most once a minute so a busy dashboard does not write on every call.
+   */
+  private async touchAdminSession(sessionId: string, lastSeenAt: Date): Promise<boolean> {
+    const now = Date.now();
+    if (now - lastSeenAt.getTime() > this.config.env.ADMIN_SESSION_IDLE_MINUTES * 60_000) {
+      await this.database.db
+        .update(sessions)
+        .set({ revokedAt: new Date(now) })
+        .where(and(eq(sessions.id, sessionId), isNull(sessions.revokedAt)));
+      return false;
+    }
+    if (now - lastSeenAt.getTime() > 60_000) {
+      await this.database.db.update(sessions).set({ lastSeenAt: new Date(now) }).where(eq(sessions.id, sessionId));
+    }
+    return true;
+  }
+
   /** Resolves an opaque bearer token into a realm-scoped ActorContext, or null when invalid. */
   async resolve(token: string): Promise<ResolvedSession | null> {
     const tokenHash = hashSessionToken(this.config.secrets.sessionSecret, token);
@@ -70,6 +89,7 @@ export class SessionService {
         userRealm: users.realm,
         userStatus: users.status,
         displayName: users.displayName,
+        lastSeenAt: sessions.lastSeenAt,
       })
       .from(sessions)
       .innerJoin(users, eq(users.id, sessions.userId))
@@ -83,6 +103,10 @@ export class SessionService {
       .limit(1);
 
     if (!row || row.userStatus !== 'active' || row.sessionRealm !== row.userRealm) {
+      return null;
+    }
+
+    if (row.userRealm === 'company_admin' && !(await this.touchAdminSession(row.sessionId, row.lastSeenAt))) {
       return null;
     }
 
