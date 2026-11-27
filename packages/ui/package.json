@@ -1,0 +1,33 @@
+{
+  "name": "@gifty/ui",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./styles.css": "./src/styles.css"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src",
+    "test": "vitest run",
+    "clean": "rm -rf dist *.tsbuildinfo"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "@gifty/config": "workspace:*",
+    "@types/react": "^19.1.0",
+    "eslint": "^9.39.5",
+    "react": "^19.3.1",
+    "typescript": "5.9.3",
+    "vitest": "^3.2.7"
+  }
+}

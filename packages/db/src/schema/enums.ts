@@ -1,0 +1,59 @@
+import { pgEnum } from 'drizzle-orm/pg-core';
+
+export const authRealmEnum = pgEnum('auth_realm', [
+  'customer',
+  'merchant_staff',
+  'partner_staff',
+  'company_admin',
+]);
+
+export const roleEnum = pgEnum('app_role', [
+  'customer',
+  'merchant_cashier',
+  'merchant_branch_manager',
+  'merchant_admin',
+  'partner_cashier',
+  'partner_shop_manager',
+  'partner_admin',
+  'company_super_admin',
+  'company_operations',
+  'company_finance',
+  'company_support',
+  'company_risk_fraud',
+  'company_auditor',
+]);
+
+export const userStatusEnum = pgEnum('user_status', ['active', 'suspended', 'anonymized']);
+
+export const tenantStatusEnum = pgEnum('tenant_status', [
+  'active',
+  'suspended',
+  'contract_ended',
+]);
+
+export const ledgerAccountTypeEnum = pgEnum('ledger_account_type', [
+  'asset',
+  'liability',
+  'revenue',
+  'expense',
+  'equity',
+]);
+
+export const ledgerEntryDirectionEnum = pgEnum('ledger_entry_direction', ['debit', 'credit']);
+
+export const approvalStatusEnum = pgEnum('approval_status', [
+  'pending',
+  'approved',
+  'rejected',
+  'cancelled',
+]);
+
+export const auditOutcomeEnum = pgEnum('audit_outcome', ['success', 'failure', 'denied']);
+
+export const idempotencyStatusEnum = pgEnum('idempotency_status', [
+  'in_progress',
+  'completed',
+  'failed',
+]);
+
+export const outboxStatusEnum = pgEnum('outbox_status', ['pending', 'published', 'failed']);

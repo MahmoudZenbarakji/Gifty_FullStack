@@ -1,0 +1,24 @@
+{
+  "brand": "GIFTY",
+  "surfaceBadge": "Customer Web",
+  "switchLocale": "العربية (RTL)",
+  "title": "GIFTY Gift Card Platform — Customer Website",
+  "subtitle": "Phase 1 foundation for the Syria launch customer surface. Pay at Partner Shop is the real pilot path; online payment rails stay experimental stubs.",
+  "footer": "Project GIFTY — Syria Launch Market (Pilot Foundation)",
+  "cards": {
+    "paymentsTitle": "Pilot Payment Rails",
+    "paymentsBadge": "Partner Cash + Stubs",
+    "paymentsBody": "Partner cash collection (payment code + QR) is the active real payment path for the pilot. Bank Card, Syriatel Cash, MTN Cash, and ShamCash run behind the stubbed PaymentProvider.",
+    "securityTitle": "Customer Scope & Balance Rules",
+    "securityBadge": "Read-Only Balance",
+    "securityBody": "Customers can view card balances and history only. All monetary amounts are stored as integer minor units with explicit ISO-4217 currency codes.",
+    "runtimeTitle": "Surface Configuration",
+    "runtimeBadge": "Phase 1",
+    "marketLabel": "Launch Market",
+    "marketValue": "Syria (SY)",
+    "directionLabel": "Layout Direction",
+    "directionValue": "LTR (English)",
+    "realmLabel": "Auth Realm",
+    "realmValue": "customer"
+  }
+}

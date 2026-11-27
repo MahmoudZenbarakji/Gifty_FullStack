@@ -1,0 +1,24 @@
+{
+  "brand": "GIFTY",
+  "surfaceBadge": "لوحة تحكم الشركة",
+  "switchLocale": "English (LTR)",
+  "title": "لوحة تحكم الشركة — الحوكمة والمصادقة المزدوجة",
+  "subtitle": "هيكل المرحلة الأولى للوحة الإدارة المعزولة. تفرض قائمة عناوين IP المسموحة، المصادقة الثنائية TOTP، ونظام الاعتماد المزدوج (Maker-Checker) عبر حسابين إداريين حتى في وضع المؤسس المنفرد.",
+  "footer": "لوحة إدارة الشركة المعزولة — نطاق company_admin (محمية بـ IP Allowlist)",
+  "cards": {
+    "makerCheckerTitle": "الاعتماد المزدوج (Maker-Checker)",
+    "makerCheckerBadge": "إلزامي بقاعدة البيانات",
+    "makerCheckerBody": "تعديل الرصيد وعكس الخصم وتصحيح Redeem والاسترداد واعتماد التسويات تتطلب حسابين إداريين مختلفين (طالب ومعتمد). قاعدة البيانات تمنع الاعتماد الذاتي دائماً.",
+    "ledgerTitle": "دفتر الأستاذ وسجل التدقيق",
+    "ledgerBadge": "Append-Only",
+    "ledgerBody": "يُمنع تعديل أو حذف صفوف ledger_entries و ledger_transactions و audit_logs على مستوى PostgreSQL عبر Triggers مخصصة. كل تصحيح يُسجل كقيد معاوضة جديد.",
+    "runtimeTitle": "ضوابط الأمان والاستضافة",
+    "runtimeBadge": "المرحلة 1",
+    "realmLabel": "نطاق المصادقة",
+    "realmValue": "company_admin",
+    "ipLabel": "تقييد IP",
+    "ipValue": "Cloudflare WAF + Middleware + API Guard",
+    "hostingLabel": "الاستضافة المعتمدة",
+    "hostingValue": "خادم سوريا (اختبار/إنتاج) · Vercel (Staging فقط)"
+  }
+}

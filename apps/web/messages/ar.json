@@ -1,0 +1,24 @@
+{
+  "brand": "GIFTY",
+  "surfaceBadge": "موقع العملاء",
+  "switchLocale": "English (LTR)",
+  "title": "منصة بطاقات الهدايا — موقع المستخدم النهائي",
+  "subtitle": "هيكل المرحلة الأولى لمتجر العملاء في السوق السوري. يدعم الدفع النقدي عبر الشركاء كمسار فعلي بينما تبقى وسائل الدفع الإلكتروني تجريبية في المرحلة التجريبية.",
+  "footer": "مشروع GIFTY — السوق السوري (الإطلاق التجريبي)",
+  "cards": {
+    "paymentsTitle": "مسارات الدفع المعتمدة",
+    "paymentsBadge": "تجريبي + نقدي",
+    "paymentsBody": "الدفع نقداً لدى محل الشريك (رمز دفع + QR) هو المسار الحقيقي في الإطلاق التجريبي. البطاقة البنكية وSyriatel Cash وMTN Cash وShamCash تعمل كمحولات تجريبية (Stub).",
+    "securityTitle": "نطاق العملاء والرصيد",
+    "securityBadge": "قراءة فقط",
+    "securityBody": "يمكن للعميل عرض الرصيد وسجل العمليات فقط دون أي تعديل مباشر. تُحفظ جميع القيم المالية كوحدات صغرى صحيحة (Integer Minor Units).",
+    "runtimeTitle": "إعدادات البيئة",
+    "runtimeBadge": "المرحلة 1",
+    "marketLabel": "السوق",
+    "marketValue": "سوريا (SY)",
+    "directionLabel": "اتجاه الواجهة",
+    "directionValue": "RTL (العربية افتراضياً)",
+    "realmLabel": "نطاق المصادقة",
+    "realmValue": "customer"
+  }
+}

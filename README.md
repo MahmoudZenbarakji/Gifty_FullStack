@@ -1,1 +1,92 @@
-# Gifty_FullStack
+# Project GIFTY — Full-Stack Monorepo (Phase 1 Foundation)
+
+Financial-grade gift card platform built for the **Syria launch market** with four isolated web surfaces, a modular-monolith API, BullMQ background workers, and a PostgreSQL 16 append-only double-entry ledger.
+
+## Locked Decisions (Pilot Baseline)
+
+- **Launch Market:** Syria (`MARKET_COUNTRY_CODE=SY`; every monetary table carries an explicit ISO-4217 `currency_code`).
+- **Hosting & Environments:**
+  - **Pre-marketing testing & production:** full stack (four web apps, `apps/api`, `apps/worker`, PostgreSQL 16, Redis 7, MinIO) hosted on a **Syria-based server**, with strictly isolated databases, Redis instances, storage, and secrets.
+  - **Staging only:** **Vercel** hosts the four Next.js apps (`web`, `merchant`, `partner`, `admin`), pointing to the test API on the Syria server.
+  - **Edge:** Cloudflare DNS / WAF / TLS with IP allowlisting on `admin.*`.
+- **Payments:** Online rails (Bank Card, Syriatel Cash, MTN Cash, ShamCash) remain **experimental stubs** (`ONLINE_PAYMENTS_MODE=stub`) during the pilot. **Partner cash (`Redeem`) is the real pilot payment path.**
+- **Governance (Solo Founder):** Two-admin **maker-checker** is strictly enforced even for a solo operator via two distinct `company_admin` accounts (`requested_by_admin_id <> approved_by_admin_id` enforced at the database level) and an immutable audit trail.
+- **Money Representation:** All monetary amounts are strictly **integer minor units (`BIGINT`)** with explicit `currency_code` — never floats.
+
+## Repository Layout
+
+```text
+.
+├── apps/
+│   ├── web/          # Customer website (Next.js App Router, next-intl RTL/LTR, port 3000)
+│   ├── merchant/     # Merchant portal (Next.js App Router, branch-scoped, port 3001)
+│   ├── partner/      # Partner portal (Next.js App Router, cash Redeem path, port 3002)
+│   ├── admin/        # Company admin dashboard (Next.js App Router, IP-restricted, port 3003)
+│   ├── api/          # NestJS + Fastify modular monolith (REST, OpenAPI, Auth/RBAC, Health, port 4000)
+│   └── worker/       # BullMQ background job processor (outbox relay, notifications, reconciliation)
+├── packages/
+│   ├── config/       # Shared TS/ESLint configs, Zod env schemas, integer minor-unit money, RBAC/realms, i18n
+│   ├── db/           # Drizzle ORM schema, PostgreSQL 16 SQL migrations, append-only triggers, financial stubs
+│   └── ui/           # Shared RTL-aware React UI primitives & CSS tokens
+├── docker/           # PostgreSQL local init scripts (least-privilege runtime role setup)
+├── docs/             # Architecture documentation (docs/ARCHITECTURE.md)
+├── docker-compose.yml
+├── .env.example
+└── .github/workflows/ci.yml
+```
+
+## Prerequisites
+
+- **Node.js** `>= 22.0.0`
+- **pnpm** `10.x` (`corepack enable`)
+- **Docker** & **Docker Compose** (for local PostgreSQL 16 and Redis 7)
+
+## Quick Start (Local Development)
+
+1. **Copy environment template:**
+
+   ```bash
+   cp .env.example .env
+   ```
+
+2. **Start PostgreSQL 16 and Redis 7:**
+
+   ```bash
+   docker compose up -d
+   # Optional: also start MinIO (S3) and Mailpit (local email sink)
+   docker compose --profile dev-tools up -d
+   ```
+
+3. **Install dependencies and apply Phase 1 migrations:**
+
+   ```bash
+   pnpm install
+   pnpm db:migrate
+   ```
+
+4. **Run all apps in development mode:**
+
+   ```bash
+   pnpm dev
+   ```
+
+   - Customer Web: `http://localhost:3000` (defaults to `/ar` RTL, toggle to `/en` LTR)
+   - Merchant Portal: `http://localhost:3001`
+   - Partner Portal: `http://localhost:3002`
+   - Company Admin: `http://localhost:3003`
+   - Backend API: `http://localhost:4000` (`/health/live`, `/health/ready`, `/docs`, `/foundation/status`)
+
+## Workspace Commands
+
+```bash
+pnpm build        # Build all packages and apps via Turborepo
+pnpm typecheck    # Strict TypeScript typechecking across the workspace
+pnpm lint         # ESLint across all packages and apps
+pnpm test         # Vitest unit tests across workspace packages and services
+pnpm db:generate  # Generate Drizzle SQL migrations from packages/db/src/schema
+pnpm db:migrate   # Apply SQL migrations to DATABASE_URL
+```
+
+## Architecture & Phase Scope
+
+See [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) for the Phase 1 system topology, multi-realm auth boundaries, append-only ledger/audit guarantees, idempotency & outbox patterns, and maker-checker governance.

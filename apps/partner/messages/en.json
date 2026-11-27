@@ -1,0 +1,24 @@
+{
+  "brand": "GIFTY",
+  "surfaceBadge": "Partner Portal",
+  "switchLocale": "العربية (RTL)",
+  "title": "Partner Portal — Cash Collection & Redeem",
+  "subtitle": "Phase 1 foundation for the isolated partner-shop portal. Partner cash collection is the real money path for the Syria pilot, with strict shop scoping and cash caps.",
+  "footer": "Isolated Partner Surface — realm: partner_staff",
+  "cards": {
+    "redeemTitle": "Real Pilot Cash Path (Redeem)",
+    "redeemBadge": "Real Path",
+    "redeemBody": "Partner staff verify a pending payment code, collect exact cash, and press Redeem once (idempotent). Partners cannot edit amounts or view gift-card balances or spend history.",
+    "rolesTitle": "Shop-Scoped Roles & Cash Caps",
+    "rolesBadge": "2FA Required",
+    "rolesBody": "Supports Cashier (collect only), Shop Manager (collect + shop reports), and Partner Admin (all shops + staff management) with daily and total cash limits.",
+    "runtimeTitle": "Portal Controls",
+    "runtimeBadge": "Phase 1",
+    "realmLabel": "Auth Realm",
+    "realmValue": "partner_staff",
+    "totpLabel": "Two-Factor Auth",
+    "totpValue": "Mandatory (TOTP)",
+    "pilotRailLabel": "Pilot Status",
+    "pilotRailValue": "Active Cash Path (Syria)"
+  }
+}

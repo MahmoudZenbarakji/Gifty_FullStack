@@ -1,0 +1,24 @@
+{
+  "brand": "GIFTY",
+  "surfaceBadge": "Merchant Portal",
+  "switchLocale": "العربية (RTL)",
+  "title": "Merchant Portal — Card Lookup, Deduct & Reconciliation",
+  "subtitle": "Phase 1 foundation for the isolated merchant portal. Branch-scoped staff with mandatory TOTP 2FA and strict deduct-only permissions.",
+  "footer": "Isolated Merchant Surface — realm: merchant_staff",
+  "cards": {
+    "deductTitle": "Deduct-Only Boundary",
+    "deductBadge": "Enforced",
+    "deductBody": "Merchants may only look up masked card balances and perform partial or full deductions. No top-ups, edits, refunds, or reversals; corrections require company admin maker-checker approval.",
+    "rolesTitle": "Branch-Scoped Staff Roles",
+    "rolesBadge": "2FA Required",
+    "rolesBody": "Supports Cashier (deduct only), Branch Manager (deduct + branch reports), and Merchant Admin (all branches + staff management) with strict tenant isolation.",
+    "runtimeTitle": "Portal Controls",
+    "runtimeBadge": "Phase 1",
+    "realmLabel": "Auth Realm",
+    "realmValue": "merchant_staff",
+    "totpLabel": "Two-Factor Auth",
+    "totpValue": "Mandatory (TOTP)",
+    "idempotencyLabel": "Double-Spend Guard",
+    "idempotencyValue": "Idempotency-Key + Row Lock"
+  }
+}

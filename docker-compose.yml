@@ -1,0 +1,68 @@
+# Local development infrastructure for Project GIFTY (Phase 1 Foundation)
+# Default services: PostgreSQL 16 + Redis 7 (AOF enabled)
+# Optional dev tools (MinIO S3-compatible storage + Mailpit email sink):
+#   docker compose --profile dev-tools up -d
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: gifty-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-gifty_local}
+      POSTGRES_USER: ${POSTGRES_USER:-gifty_migrator}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local_dev_only}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - gifty_pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-gifty_migrator} -d ${POSTGRES_DB:-gifty_local}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: gifty-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - gifty_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  minio:
+    image: minio/minio:latest
+    container_name: gifty-minio
+    profiles: ["dev-tools"]
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-gifty_local_minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-local_dev_only_minio}
+    ports:
+      - "${MINIO_API_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - gifty_miniodata:/data
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: gifty-mailpit
+    profiles: ["dev-tools"]
+    restart: unless-stopped
+    ports:
+      - "${MAILPIT_SMTP_PORT:-1025}:1025"
+      - "${MAILPIT_UI_PORT:-8025}:8025"
+
+volumes:
+  gifty_pgdata:
+  gifty_redisdata:
+  gifty_miniodata:

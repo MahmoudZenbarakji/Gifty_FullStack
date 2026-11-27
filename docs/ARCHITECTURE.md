@@ -1,0 +1,107 @@
+# Project GIFTY — Phase 1 Architecture
+
+This document captures the technical foundation established in **Phase 1** for Project GIFTY. It aligns with the functional specification and locked pilot decisions for the Syria launch market.
+
+## 1. Deployment & Environment Topology
+
+```text
+                      [ Cloudflare DNS / WAF / TLS ]
+                        (Edge IP allowlist on admin.*)
+          ┌──────────────┬──────────────┬──────────────┬──────────────┐
+          ▼              ▼              ▼              ▼              │
+     [apps/web]    [apps/merchant] [apps/partner] [apps/admin]        │
+     Customer       Merchant UI     Partner UI     Admin UI           │
+          └──────────────┴──────────────┴──────────────┘              │
+                                │ HTTPS (REST + SSE)                  │
+                                ▼                                     │
+                 ┌─────────────────────────────┐                      │
+                 │   apps/api (NestJS/Fastify) │◄──── Stub PSP ───────┘
+                 │  Modular Domain Boundaries  │      (Pilot only)
+                 └──────┬───────────────┬──────┘
+                        │               │
+            ACID TX +   │               │ Queues / Locks /
+            Outbox      ▼               ▼ PubSub
+                 ┌──────────────────┐  ┌──────────┐
+                 │  PostgreSQL 16   │  │ Redis 7  │
+                 │ - Operational    │  │ - BullMQ │
+                 │ - Ledger (RO*)   │  │ - Limits │
+                 │ - Audit  (RO*)   │  │ - PubSub │
+                 └────────┬─────────┘  └────┬─────┘
+                          │                 │
+                          ▼                 ▼
+                   ┌──────────────────────────────┐
+                   │    apps/worker (BullMQ)      │
+                   │ Outbox, notifications, recon │
+                   └──────────────┬───────────────┘
+                                  ▼
+                     [ MinIO (Syria) / Mailpit ]
+
+  * RO = Append-only at DB level (BEFORE UPDATE OR DELETE triggers reject mutation)
+```
+
+### Environment Isolation (Locked)
+
+| Environment | Web Surfaces (`web`, `merchant`, `partner`, `admin`) | API, Worker, Postgres 16, Redis 7, MinIO | Notes |
+|---|---|---|---|
+| **local** | `localhost:3000-3003` | Docker Compose on developer machine | Uses Mailpit + stub adapters |
+| **staging** | **Vercel (staging only)** | Calls pre-marketing test API on Syria server | Auto-deploys web apps for UI/staging preview |
+| **testing** | Syria-based server | Syria-based server (isolated DB/Redis/MinIO/secrets) | Pre-marketing full-stack verification |
+| **production** | Syria-based server | Syria-based server (isolated DB/Redis/MinIO/secrets) | Daily encrypted backups + WAL PITR |
+
+## 2. Monorepo Structure & Modular Boundaries
+
+The workspace uses **Turborepo + pnpm** with strict TypeScript end-to-end:
+
+- **`apps/web`, `apps/merchant`, `apps/partner`, `apps/admin`** — Four physically separated Next.js (App Router) applications with distinct origins, cookies, security headers, and `next-intl` Arabic (default RTL) + English (LTR) localization. Splitting origins guarantees admin bundles and routes never leak to customer/merchant/partner clients and enables independent IP allowlisting on `admin.*`.
+- **`apps/api`** — NestJS modular monolith running on the Fastify HTTP adapter. Single-database ACID transactions keep gift-card issuance, partner `Redeem`, and merchant `Deduct` strongly consistent without distributed-transaction complexity.
+- **`apps/worker`** — BullMQ worker service sharing `@gifty/config` and `@gifty/db`, handling outbox event relay, notifications (stubbed until SMS/email accounts exist), expiry sweeps, and daily ledger reconciliation.
+- **`packages/config` (`@gifty/config`)** — Shared TypeScript/ESLint configs, Zod environment validation, branded integer minor-unit money primitives (`MinorUnits`), auth realms/roles/permissions matrix, and i18n helpers.
+- **`packages/db` (`@gifty/db`)** — Drizzle ORM PostgreSQL 16 schema, forward-only SQL migrations, DB-level append-only triggers, and reusable stubs for double-entry ledger posting, audit logging, idempotency keys, and the transactional outbox.
+- **`packages/ui` (`@gifty/ui`)** — Shared RTL-aware React layout primitives using logical CSS properties.
+
+## 3. Core Financial & Security Invariants
+
+### 3.1 Integer Minor-Unit Money
+- Every monetary value is stored as `BIGINT` minor units (`*_minor`) paired with an explicit 3-letter ISO-4217 `currency_code` (`CHAR(3)`).
+- Floating-point numbers are rejected at runtime in `@gifty/config` (`toMinorUnits`) and at the database boundary (`BIGINT`).
+- Launch market is Syria (`country_code = 'SY'`). Schema keeps `currency_code` and `country_code` everywhere from Day 1.
+
+### 3.2 Append-Only Double-Entry Ledger & Audit Trail
+- `ledger_transactions`, `ledger_entries`, and `audit_logs` are strictly **append-only**.
+- PostgreSQL `BEFORE UPDATE OR DELETE` trigger (`gifty_prevent_mutation()`) raises an exception on any attempt to modify or delete posted rows.
+- `ledger_entries` enforces `CHECK (amount_minor > 0)`.
+- `@gifty/db`'s `validateBalancedLedgerLines` verifies `SUM(debits) === SUM(credits) > 0` in a single currency before posting inside one PostgreSQL transaction.
+- All reversals, refunds, and balance adjustments post **new compensating ledger transactions** linked via `reversal_of_tx_id`.
+- `appendAuditLogStub` recursively redacts sensitive keys (`cardCode`, `pin`, `otp`, `password`, `secret`, `token`).
+
+### 3.3 Idempotency & Transactional Outbox
+- Mutating financial endpoints require a client-supplied `Idempotency-Key` header (`IdempotencyHeaderInterceptor`).
+- `idempotency_keys` enforces uniqueness on `(actor_realm, actor_id, endpoint, idempotency_key)` and compares canonical SHA-256 request hashes so key reuse with a different payload is rejected rather than silently replayed.
+- `outbox_events` rows are inserted inside the **same PostgreSQL transaction** as state changes and relayed asynchronously by `apps/worker`.
+
+### 3.4 Multi-Realm Auth, RBAC & Tenant Isolation
+- Four strictly isolated realms: `customer`, `merchant_staff`, `partner_staff`, `company_admin`.
+- `RealmAuthGuard` blocks cross-realm access, validates role-to-realm membership, and requires `totpVerified === true` for all non-customer realms (`merchant_staff`, `partner_staff`, `company_admin`).
+- `RolesGuard` enforces least-privilege permissions (`ROLE_PERMISSIONS` in `@gifty/config`). Read-only `company_auditor` is denied all mutating permissions.
+- `apps/admin` adds defense-in-depth IP allowlisting via both Next.js middleware (`apps/admin/src/middleware.ts`) and NestJS `AdminIpAllowlistGuard`, behind Cloudflare WAF edge rules.
+- Non-admin queries always filter by tenant/branch/shop from the authenticated `ActorContext`, never trusting tenant IDs from request bodies.
+
+### 3.5 Two-Admin Maker-Checker (Solo Founder Pilot Rule)
+- Sensitive admin actions (balance adjustments, deduction reversals, Redeem corrections, refunds, settlement approvals) flow through `approval_requests`.
+- Even with a solo founder, **two distinct `company_admin` accounts** (requester and approver) are required.
+- PostgreSQL enforces `CHECK (approved_by_admin_id IS NULL OR requested_by_admin_id <> approved_by_admin_id)` so self-approval is structurally impossible at the database layer.
+
+### 3.6 Pilot Payment Rails (Stubbed Online vs Real Partner Cash)
+- Online rails (`bank_card`, `syriatel_cash`, `mtn_cash`, `shamcash`) are implemented behind `PaymentProvider` using `StubPaymentProvider` (`ONLINE_PAYMENTS_MODE=stub`) for the pilot.
+- Partner cash collection (`Redeem`) is the real pilot payment path (`PARTNER_CASH_ENABLED=true`). Live PSP/wallet adapters will be added only after accounts and credentials are provisioned.
+
+## 4. Phase 1 Verification & Handoff to Phase 2
+
+CI (`.github/workflows/ci.yml`) validates on every push and pull request:
+1. Full Turborepo `build`, `typecheck`, `lint`, and Vitest `test` suite across all apps and packages.
+2. Live Drizzle migration execution against PostgreSQL 16 plus SQL assertions proving:
+   - `audit_logs` rejects `UPDATE`/`DELETE`,
+   - `ledger_entries` rejects `UPDATE`/`DELETE`, and
+   - `approval_requests` rejects self-approval (`requested_by_admin_id = approved_by_admin_id`).
+
+Phase 2 will build on this foundation to add Better Auth persistent sessions/OTP, customer catalog & stubbed checkout, cryptographic gift-card issuance, and "My Cards" read-only views.
