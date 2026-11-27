@@ -1,5 +1,6 @@
 import { apiEnvSchema, parseCsvList, type ApiEnv } from '@gifty/config';
 import type { CardCodeKeyring } from '@gifty/domain';
+import { assertDeploymentConfig } from './deployment-guard';
 
 export interface AppSecrets {
   readonly cardCodePepper: string;
@@ -22,8 +23,9 @@ export interface AppConfig {
 export const APP_CONFIG_TOKEN = Symbol('APP_CONFIG');
 
 /**
- * Publicly known development-only values. They are accepted ONLY when APP_ENV is `local` or
- * `testing`; every other environment must provide real secrets or the API refuses to start.
+ * Publicly known development-only values. They are accepted ONLY when APP_ENV is `local`; every
+ * internet-facing environment (staging, testing, production) must provide real secrets or the API
+ * refuses to start.
  */
 const LOCAL_DEV_SECRETS = {
   CARD_CODE_HMAC_PEPPER: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
@@ -41,7 +43,7 @@ function resolveSecret(env: ApiEnv, name: SecretName): string {
   if (provided && provided.length > 0) {
     return provided;
   }
-  if (env.APP_ENV === 'local' || env.APP_ENV === 'testing') {
+  if (env.APP_ENV === 'local') {
     return LOCAL_DEV_SECRETS[name];
   }
   throw new Error(`${name} must be set when APP_ENV=${env.APP_ENV}`);
@@ -85,8 +87,8 @@ export function loadAppConfig(source: NodeJS.ProcessEnv = process.env): AppConfi
   });
 
   const localLike = env.APP_ENV === 'local' || env.APP_ENV === 'testing';
-  if (env.AUTH_STUB_MODE && !localLike) {
-    throw new Error('AUTH_STUB_MODE may only be enabled when APP_ENV is local or testing');
+  if (env.AUTH_STUB_MODE && env.APP_ENV !== 'local') {
+    throw new Error('AUTH_STUB_MODE may only be enabled when APP_ENV is local');
   }
   if (env.OTP_EXPOSE_DEV_CODE && !localLike) {
     throw new Error('OTP_EXPOSE_DEV_CODE may only be enabled when APP_ENV is local or testing');
@@ -104,10 +106,27 @@ export function loadAppConfig(source: NodeJS.ProcessEnv = process.env): AppConfi
     webhookSecret: resolveSecret(env, 'PAYMENT_WEBHOOK_SECRET'),
   };
 
+  const corsOrigins = parseCsvList(env.CORS_ORIGINS);
+  const adminIpAllowlist = parseCsvList(env.ADMIN_IP_ALLOWLIST);
+  assertDeploymentConfig({
+    env,
+    corsOrigins,
+    adminIpAllowlist,
+    secrets: {
+      CARD_CODE_HMAC_PEPPER: secrets.cardCodePepper,
+      CARD_CODE_ENCRYPTION_KEY: secrets.cardCodeKeyring.keys[env.CARD_CODE_ENCRYPTION_KEY_VERSION] ?? '',
+      TOTP_ENCRYPTION_KEY: secrets.totpEncryptionKey,
+      SESSION_HMAC_SECRET: secrets.sessionSecret,
+      OTP_HMAC_SECRET: secrets.otpSecret,
+      PAYMENT_WEBHOOK_SECRET: secrets.webhookSecret,
+    },
+    knownDevSecrets: Object.values(LOCAL_DEV_SECRETS),
+  });
+
   return {
     env,
-    corsOrigins: parseCsvList(env.CORS_ORIGINS),
-    adminIpAllowlist: parseCsvList(env.ADMIN_IP_ALLOWLIST),
+    corsOrigins,
+    adminIpAllowlist,
     secrets,
     exposeDevOtp: env.OTP_EXPOSE_DEV_CODE,
   };

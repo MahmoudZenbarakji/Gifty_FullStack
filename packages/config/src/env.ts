@@ -63,6 +63,8 @@ export const apiEnvSchema = baseEnvSchema.extend({
 export const workerEnvSchema = baseEnvSchema.extend({
   WORKER_CONCURRENCY: z.coerce.number().int().positive().default(5),
   OUTBOX_POLL_INTERVAL_MS: z.coerce.number().int().positive().default(500),
+  WORKER_METRICS_PORT: z.coerce.number().int().positive().default(9101),
+  WORKER_METRICS_HOST: z.string().default('0.0.0.0'),
 });
 
 export type ApiEnv = z.infer<typeof apiEnvSchema>;
@@ -75,6 +77,47 @@ export function parseCsvList(raw: string): string[] {
     .filter((item) => item.length > 0);
 }
 
+function parseIpv4(value: string): number | undefined {
+  const parts = value.split('.');
+  if (parts.length !== 4) {
+    return undefined;
+  }
+  let result = 0;
+  for (const part of parts) {
+    if (!/^\d{1,3}$/.test(part)) {
+      return undefined;
+    }
+    const octet = Number(part);
+    if (octet > 255) {
+      return undefined;
+    }
+    result = result * 256 + octet;
+  }
+  return result;
+}
+
+function matchesIpv4Cidr(ip: string, cidr: string): boolean {
+  const [base, bitsRaw] = cidr.split('/');
+  if (base === undefined || bitsRaw === undefined || !/^\d{1,2}$/.test(bitsRaw)) {
+    return false;
+  }
+  const bits = Number(bitsRaw);
+  const ipValue = parseIpv4(ip);
+  const baseValue = parseIpv4(base);
+  if (bits > 32 || ipValue === undefined || baseValue === undefined) {
+    return false;
+  }
+  if (bits === 0) {
+    return true;
+  }
+  const block = 2 ** (32 - bits);
+  return Math.floor(ipValue / block) === Math.floor(baseValue / block);
+}
+
+/**
+ * Exact-match allowlist with IPv4 CIDR support (`203.0.113.0/24`). IPv6 entries match exactly.
+ * Pure JS on purpose: it also runs in the Next.js edge middleware of apps/admin.
+ */
 export function isIpAllowlisted(ip: string | undefined, allowlist: readonly string[]): boolean {
   if (!ip) {
     return false;
@@ -82,6 +125,9 @@ export function isIpAllowlisted(ip: string | undefined, allowlist: readonly stri
   const normalized = ip.replace(/^::ffff:/, '').trim();
   return allowlist.some((allowed) => {
     const cleanAllowed = allowed.replace(/^::ffff:/, '').trim();
-    return cleanAllowed === '*' || cleanAllowed === normalized;
+    if (cleanAllowed === '*' || cleanAllowed === normalized) {
+      return true;
+    }
+    return cleanAllowed.includes('/') && matchesIpv4Cidr(normalized, cleanAllowed);
   });
 }

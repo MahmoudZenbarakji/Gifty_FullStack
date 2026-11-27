@@ -440,10 +440,10 @@ describe.skipIf(!process.env.DATABASE_URL)('Phase 3 merchant card lookup + deduc
         await cause(() =>
           h.db.db.update(cardDeductions).set({ reference: 'tamper' }).where(eq(cardDeductions.id, res.body.deductionId)),
         ),
-      ).toMatch(/append-only/);
+      ).toMatch(/append-only|permission denied/);
       expect(
         await cause(() => h.db.db.delete(cardDeductions).where(eq(cardDeductions.id, res.body.deductionId))),
-      ).toMatch(/append-only/);
+      ).toMatch(/append-only|permission denied/);
     });
 
     it('refuses a deduction row that links a card to another merchant or a foreign branch', async () => {

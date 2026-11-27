@@ -1,0 +1,88 @@
+# Rendered by the nginx image entrypoint (envsubst) into /etc/nginx/conf.d/gifty.conf.
+# Variables: WEB_HOST MERCHANT_HOST PARTNER_HOST ADMIN_HOST
+
+upstream gifty_web      { server web:3000;      keepalive 16; }
+upstream gifty_merchant { server merchant:3000; keepalive 16; }
+upstream gifty_partner  { server partner:3000;  keepalive 16; }
+upstream gifty_admin    { server admin:3000;    keepalive 16; }
+
+# Internal-only status endpoint for the nginx exporter and the container healthcheck.
+server {
+  listen 8081;
+  server_name _;
+  access_log off;
+  location = /nginx_status {
+    stub_status;
+    allow 127.0.0.1;
+    allow 10.0.0.0/8;
+    allow 172.16.0.0/12;
+    allow 192.168.0.0/16;
+    deny all;
+  }
+}
+
+# Plain HTTP: ACME challenges, everything else redirects to HTTPS. Unknown Host headers get nothing.
+server {
+  listen 80 default_server;
+  server_name _;
+  location /.well-known/acme-challenge/ {
+    root /var/www/acme;
+  }
+  location / {
+    return 301 https://$host$request_uri;
+  }
+}
+
+server {
+  listen 443 ssl default_server;
+  http2 on;
+  server_name _;
+  ssl_reject_handshake on;
+}
+
+# ---------------------------------------------------------------------------------------------
+# Customer website
+server {
+  listen 443 ssl;
+  http2 on;
+  server_name ${WEB_HOST};
+  include /etc/nginx/snippets/tls.inc;
+  include /etc/nginx/snippets/security-headers.inc;
+  set $gifty_upstream http://gifty_web;
+  include /etc/nginx/snippets/locations.inc;
+}
+
+# Merchant portal
+server {
+  listen 443 ssl;
+  http2 on;
+  server_name ${MERCHANT_HOST};
+  include /etc/nginx/snippets/tls.inc;
+  include /etc/nginx/snippets/security-headers.inc;
+  set $gifty_upstream http://gifty_merchant;
+  include /etc/nginx/snippets/locations.inc;
+}
+
+# Partner portal
+server {
+  listen 443 ssl;
+  http2 on;
+  server_name ${PARTNER_HOST};
+  include /etc/nginx/snippets/tls.inc;
+  include /etc/nginx/snippets/security-headers.inc;
+  set $gifty_upstream http://gifty_partner;
+  include /etc/nginx/snippets/locations.inc;
+}
+
+# Company admin: IP allowlist enforced here first (generated from ADMIN_IP_ALLOWLIST), then again by the
+# admin Next.js middleware and by the API guard.
+server {
+  listen 443 ssl;
+  http2 on;
+  server_name ${ADMIN_HOST};
+  include /etc/nginx/snippets/tls.inc;
+  include /etc/nginx/snippets/security-headers.inc;
+  include /etc/nginx/admin-allowlist.conf;
+  set $gifty_upstream http://gifty_admin;
+  include /etc/nginx/snippets/locations.inc;
+}

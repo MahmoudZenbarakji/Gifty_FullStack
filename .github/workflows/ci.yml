@@ -79,6 +79,13 @@ jobs:
       - name: Unit tests
         run: pnpm test
 
+      - name: DB-backed tests as the least-privilege runtime role
+        # The production runtime role has no UPDATE/DELETE on ledger or audit tables and cannot create
+        # objects. Re-running the integration suites as that role proves nothing depends on elevated rights.
+        run: pnpm --filter @gifty/db --filter @gifty/worker --filter @gifty/api test
+        env:
+          GIFTY_TEST_RUNTIME_ROLE: gifty_app_test
+
       - name: Apply Drizzle migrations & verify DB immutability invariants
         run: |
           pnpm db:migrate
@@ -151,3 +158,11 @@ jobs:
             NULL;
           END $$;
           SQL
+
+      - name: Ledger invariant SQL used by restore verification returns no findings
+        run: |
+          findings="$(psql "$DATABASE_URL" -v ON_ERROR_STOP=1 --tuples-only --no-align -f deploy/scripts/sql/ledger-invariants.sql)"
+          if [ -n "$findings" ]; then
+            echo "$findings"
+            exit 1
+          fi

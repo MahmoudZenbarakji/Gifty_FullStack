@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { Pool } from 'pg';
 import { createDatabase, type DatabaseHandle } from './client';
 import { runMigrations } from './migrate-lib';
+import { applyRuntimeGrants } from './runtime-grants';
 
 export interface TestDatabase extends DatabaseHandle {
   readonly url: string;
@@ -31,6 +32,15 @@ export async function createTestDatabase(): Promise<TestDatabase> {
   const admin = new Pool({ connectionString: adminUrl, max: 1 });
   try {
     await admin.query(`CREATE DATABASE ${name}`);
+    const role = process.env.GIFTY_TEST_RUNTIME_ROLE;
+    if (role) {
+      if (!/^[a-z_][a-z0-9_]{0,62}$/.test(role)) {
+        throw new Error('Invalid GIFTY_TEST_RUNTIME_ROLE');
+      }
+      await admin.query(
+        `DO $$ BEGIN CREATE ROLE ${role} LOGIN PASSWORD 'runtime_role_test_only'; EXCEPTION WHEN duplicate_object OR unique_violation THEN NULL; END $$`,
+      );
+    }
   } finally {
     await admin.end();
   }
@@ -38,12 +48,28 @@ export async function createTestDatabase(): Promise<TestDatabase> {
   const target = new URL(adminUrl);
   target.pathname = `/${name}`;
   const url = target.toString();
-  const handle = createDatabase(url, { max: 20 });
-  await runMigrations(handle.db);
+  const owner = createDatabase(url, { max: 4 });
+  await runMigrations(owner.db);
+
+  // Opt-in (GIFTY_TEST_RUNTIME_ROLE): run the suite as the hardened least-privilege runtime role
+  // so CI proves the application works without UPDATE/DELETE on append-only tables.
+  const runtimeRole = process.env.GIFTY_TEST_RUNTIME_ROLE;
+  let handle = createDatabase(url, { max: 20 });
+  let appUrl = url;
+  if (runtimeRole) {
+    await applyRuntimeGrants(owner.db, runtimeRole);
+    const appTarget = new URL(url);
+    appTarget.username = runtimeRole;
+    appTarget.password = 'runtime_role_test_only';
+    appUrl = appTarget.toString();
+    await handle.pool.end();
+    handle = createDatabase(appUrl, { max: 20 });
+  }
+  await owner.pool.end();
 
   return {
     ...handle,
-    url,
+    url: appUrl,
     name,
     async drop() {
       await handle.pool.end();

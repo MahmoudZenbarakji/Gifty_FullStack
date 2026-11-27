@@ -1,0 +1,31 @@
+# Alert routing stub. Out of the box alerts are only visible in Grafana/Prometheus; wire one receiver
+# below once an email relay, Telegram bot or Slack webhook exists. Nothing here is a real provider.
+route:
+  receiver: default
+  group_by: [alertname, job]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  routes:
+    - matchers: [severity="critical"]
+      receiver: default
+      repeat_interval: 1h
+
+receivers:
+  - name: default
+    # Uncomment and fill in exactly one of the following.
+    #
+    # webhook_configs:
+    #   - url: https://example.invalid/hook          # any HTTPS endpoint (Slack-compatible relays work)
+    #
+    # email_configs:
+    #   - to: ops@example.invalid
+    #     from: alerts@example.invalid
+    #     smarthost: smtp.example.invalid:587
+    #     auth_username: alerts@example.invalid
+    #     auth_password_file: /etc/alertmanager/smtp.pass
+
+inhibit_rules:
+  - source_matchers: [severity="critical"]
+    target_matchers: [severity="warning"]
+    equal: [alertname]

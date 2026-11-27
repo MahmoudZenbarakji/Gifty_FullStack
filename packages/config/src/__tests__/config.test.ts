@@ -76,4 +76,14 @@ describe('@gifty/config i18n & env helpers', () => {
     expect(isIpAllowlisted('::ffff:127.0.0.1', ['127.0.0.1'])).toBe(true);
     expect(isIpAllowlisted('203.0.113.10', ['127.0.0.1'])).toBe(false);
   });
+
+  it('supports IPv4 CIDR ranges and rejects malformed entries', () => {
+    expect(isIpAllowlisted('203.0.113.77', ['203.0.113.0/24'])).toBe(true);
+    expect(isIpAllowlisted('203.0.114.1', ['203.0.113.0/24'])).toBe(false);
+    expect(isIpAllowlisted('10.1.2.3', ['10.0.0.0/8', '192.168.0.1'])).toBe(true);
+    expect(isIpAllowlisted('198.51.100.9', ['198.51.100.9/32'])).toBe(true);
+    expect(isIpAllowlisted('198.51.100.10', ['198.51.100.9/32'])).toBe(false);
+    expect(isIpAllowlisted('1.2.3.4', ['1.2.3.0/33', '1.2.3.0/x', 'nonsense/8'])).toBe(false);
+    expect(isIpAllowlisted(undefined, ['0.0.0.0/0'])).toBe(false);
+  });
 });

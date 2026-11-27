@@ -2,7 +2,7 @@
   "name": "gifty-monorepo",
   "version": "0.1.0",
   "private": true,
-  "description": "Project GIFTY — Financial-grade gift card platform monorepo (Phase 1 Foundation)",
+  "description": "Project GIFTY \u2014 Financial-grade gift card platform monorepo (Phase 1 Foundation)",
   "packageManager": "pnpm@10.33.4",
   "engines": {
     "node": ">=22.0.0",
@@ -22,5 +22,11 @@
   "devDependencies": {
     "turbo": "^2.5.4",
     "typescript": "5.9.3"
+  },
+  "pnpm": {
+    "overrides": {
+      "postcss": ">=8.5.23",
+      "tinypool": ">=2.1.2"
+    }
   }
 }

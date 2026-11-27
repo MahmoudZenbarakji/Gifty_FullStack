@@ -46,3 +46,12 @@ Thumbs.db
 
 # Local Redis dump
 dump.rdb
+
+# Deploy (server-local, never commit)
+deploy/.env.production
+deploy/certs/
+deploy/acme/
+deploy/textfile/
+deploy/nginx/admin-allowlist.conf
+deploy/nginx/real-ip/*.conf
+deploy/backups/
