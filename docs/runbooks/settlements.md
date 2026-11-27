@@ -15,7 +15,7 @@ Settlements are proposed by one admin, approved by a second admin, and then conf
 
 ## Checks
 - Run `deploy/scripts/sql/ledger-invariants.sql` (must return no rows) after each settlement day. New rows to watch: `partner_cash_held_vs_unsettled`, `merchant_payable_vs_unsettled`, `settlement_items_total`, `settlement_vs_ledger`, `void_state_mismatch`.
-- `GET /admin/reports/settlements` (Settlements -> report) shows per subject: volume, voided, unsettled, pending and settled amounts and the ledger balance. Unsettled plus pending should equal the ledger balance of `PARTNER_CASH_HELD` / `MERCHANT_SETTLEMENT_PAYABLE`.
+- `GET /admin/reports/settlements` (Settlements -> report) shows per subject: volume, voided, unsettled, pending and settled amounts and the ledger balance. The ledger balance of `PARTNER_CASH_HELD` / `MERCHANT_SETTLEMENT_PAYABLE` equals the unsettled amount plus items in *proposed* (not yet approved) settlements, for all time; approved and settled items have already left that balance.
 
 ## Deploying this phase
 `pnpm db:migrate` (or the `migrate` job) applies migration 0004 and then runs the idempotent void backfill. Set commission rates on existing partners and merchants before the first settlement:
