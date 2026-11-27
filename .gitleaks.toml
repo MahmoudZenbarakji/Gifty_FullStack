@@ -1,0 +1,15 @@
+title = "Gifty gitleaks config"
+
+[extend]
+useDefault = true
+
+# Local-development seed credentials and test fixtures. The production deployment guard
+# (apps/api/src/config/deployment-guard.ts) refuses to boot with any of these values.
+[allowlist]
+description = "Local dev/test fixtures"
+paths = [
+  '''apps/api/src/seed/seed\.ts''',
+  '''apps/api/src/config/app-config\.ts''',
+  '''apps/api/src/__tests__/.*''',
+  '''packages/contracts/src/__tests__/.*''',
+]

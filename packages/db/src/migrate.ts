@@ -1,5 +1,6 @@
 import { createDatabase } from './client';
 import { MIGRATIONS_FOLDER, runMigrations } from './migrate-lib';
+import { applyRuntimeGrants } from './runtime-grants';
 
 async function main(): Promise<void> {
   const databaseUrl = process.env.DATABASE_URL;
@@ -11,6 +12,11 @@ async function main(): Promise<void> {
   try {
     await runMigrations(db);
     console.log('Migrations applied successfully from', MIGRATIONS_FOLDER);
+    const runtimeRole = process.env.GIFTY_RUNTIME_ROLE;
+    if (runtimeRole) {
+      await applyRuntimeGrants(db, runtimeRole);
+      console.log(`Least-privilege grants applied for runtime role "${runtimeRole}"`);
+    }
   } finally {
     await pool.end();
   }

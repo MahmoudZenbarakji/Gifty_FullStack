@@ -3,6 +3,8 @@ import pino from 'pino';
 export function createApiLogger(level = 'info') {
   return pino({
     level,
+    timestamp: pino.stdTimeFunctions.isoTime,
+    formatters: { level: (label) => ({ level: label }) },
     redact: {
       paths: [
         'req.headers.authorization',
@@ -14,6 +16,14 @@ export function createApiLogger(level = 'info') {
         '*.otp',
         '*.secret',
         '*.token',
+        'password',
+        'cardCode',
+        'otp',
+        'pin',
+        'secret',
+        'token',
+        'code',
+        '*.code',
       ],
       censor: '[REDACTED]',
     },

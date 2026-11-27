@@ -55,6 +55,9 @@ export class HealthController {
 
   private async checkRedisHealth(): Promise<boolean> {
     try {
+      if (this.redis.status === 'wait') {
+        await this.redis.connect();
+      }
       const pong = await this.redis.ping();
       return pong === 'PONG';
     } catch {

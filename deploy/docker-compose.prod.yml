@@ -1,0 +1,386 @@
+# GIFTY production / pre-marketing stack for the Syria-based server.
+#
+#   cp deploy/.env.production.example deploy/.env.production   # then fill in every value
+#   ./deploy/scripts/deploy.sh up
+#
+# Layout
+#   edge network     nginx + the four Next.js apps (nginx is the ONLY container with published ports)
+#   backend network  postgres, redis, api, worker, monitoring (internal: true, no route to the internet)
+#   The API is never reachable from nginx or from outside the host. Browsers talk only to the Next.js
+#   BFF routes, which call the API over the backend network.
+#
+# Optional profiles:
+#   --profile monitoring   Prometheus, Alertmanager, Grafana, Loki, promtail, exporters
+#   --profile minio        MinIO object storage (not used by the application yet)
+
+name: gifty
+
+x-app-image: &app-image
+  pull_policy: never
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: "20m"
+      max-file: "5"
+
+x-next-env: &next-env
+  NODE_ENV: production
+  PORT: "3000"
+  HOSTNAME: 0.0.0.0
+  NEXT_PUBLIC_APP_ENV: ${APP_ENV:?APP_ENV is required}
+  API_INTERNAL_URL: http://api:4000
+
+x-api-env: &api-env
+  NODE_ENV: production
+  APP_ENV: ${APP_ENV:?APP_ENV is required}
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  DATABASE_URL: postgresql://gifty_app:${GIFTY_APP_PASSWORD:?}@postgres:5432/${POSTGRES_DB:-gifty}
+  REDIS_URL: redis://:${REDIS_PASSWORD:?}@redis:6379
+  ONLINE_PAYMENTS_MODE: stub
+  PARTNER_CASH_ENABLED: "true"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-gifty}
+      POSTGRES_USER: gifty_migrator
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      GIFTY_APP_PASSWORD: ${GIFTY_APP_PASSWORD:?}
+    command:
+      - postgres
+      - -c
+      - password_encryption=scram-sha-256
+      - -c
+      - log_min_duration_statement=500
+      - -c
+      - log_connections=on
+      - -c
+      - log_disconnections=on
+    volumes:
+      - gifty_pgdata:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    networks: [backend]
+    shm_size: 256mb
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gifty_migrator -d ${POSTGRES_DB:-gifty}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    logging:
+      driver: json-file
+      options: { max-size: "20m", max-file: "5" }
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command:
+      - sh
+      - -c
+      - exec redis-server /usr/local/etc/redis/redis.conf --requirepass "$$REDIS_PASSWORD"
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?}
+    volumes:
+      - gifty_redisdata:/data
+      - ./redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    logging:
+      driver: json-file
+      options: { max-size: "20m", max-file: "5" }
+
+  migrate:
+    <<: *app-image
+    image: ${GIFTY_IMAGE_PREFIX:-gifty}/api:${GIFTY_VERSION:-latest}
+    restart: "no"
+    working_dir: /repo/packages/db
+    command: ["node", "dist/migrate.js"]
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://gifty_migrator:${POSTGRES_PASSWORD:?}@postgres:5432/${POSTGRES_DB:-gifty}
+      GIFTY_RUNTIME_ROLE: gifty_app
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [backend]
+
+  api:
+    <<: *app-image
+    image: ${GIFTY_IMAGE_PREFIX:-gifty}/api:${GIFTY_VERSION:-latest}
+    environment:
+      <<: *api-env
+      API_PORT: "4000"
+      API_HOST: 0.0.0.0
+      CORS_ORIGINS: https://${WEB_HOST:?},https://${MERCHANT_HOST:?},https://${PARTNER_HOST:?},https://${ADMIN_HOST:?}
+      ADMIN_IP_ALLOWLIST: ${ADMIN_IP_ALLOWLIST:?}
+      ADMIN_SESSION_TTL_HOURS: ${ADMIN_SESSION_TTL_HOURS:-8}
+      ADMIN_SESSION_IDLE_MINUTES: ${ADMIN_SESSION_IDLE_MINUTES:-30}
+      ENABLE_SWAGGER: "false"
+      AUTH_STUB_MODE: "false"
+      OTP_EXPOSE_DEV_CODE: ${OTP_EXPOSE_DEV_CODE:-false}
+      SESSION_HMAC_SECRET: ${SESSION_HMAC_SECRET:?}
+      OTP_HMAC_SECRET: ${OTP_HMAC_SECRET:?}
+      PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:?}
+      CARD_CODE_HMAC_PEPPER: ${CARD_CODE_HMAC_PEPPER:?}
+      CARD_CODE_ENCRYPTION_KEY: ${CARD_CODE_ENCRYPTION_KEY:?}
+      TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY:?}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    networks: [backend]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  worker:
+    <<: *app-image
+    image: ${GIFTY_IMAGE_PREFIX:-gifty}/worker:${GIFTY_VERSION:-latest}
+    environment:
+      <<: *api-env
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-5}
+      OUTBOX_POLL_INTERVAL_MS: ${OUTBOX_POLL_INTERVAL_MS:-500}
+      WORKER_METRICS_PORT: "9101"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    networks: [backend]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  web:
+    <<: *app-image
+    image: ${GIFTY_IMAGE_PREFIX:-gifty}/web:${GIFTY_VERSION:-latest}
+    environment: *next-env
+    depends_on: [api]
+    networks: [edge, backend]
+    read_only: true
+    tmpfs: [/tmp, /repo/apps/web/.next/cache]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  merchant:
+    <<: *app-image
+    image: ${GIFTY_IMAGE_PREFIX:-gifty}/merchant:${GIFTY_VERSION:-latest}
+    environment: *next-env
+    depends_on: [api]
+    networks: [edge, backend]
+    read_only: true
+    tmpfs: [/tmp, /repo/apps/merchant/.next/cache]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  partner:
+    <<: *app-image
+    image: ${GIFTY_IMAGE_PREFIX:-gifty}/partner:${GIFTY_VERSION:-latest}
+    environment: *next-env
+    depends_on: [api]
+    networks: [edge, backend]
+    read_only: true
+    tmpfs: [/tmp, /repo/apps/partner/.next/cache]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  admin:
+    <<: *app-image
+    image: ${GIFTY_IMAGE_PREFIX:-gifty}/admin:${GIFTY_VERSION:-latest}
+    environment:
+      <<: *next-env
+      ADMIN_IP_ALLOWLIST: ${ADMIN_IP_ALLOWLIST:?}
+    depends_on: [api]
+    networks: [edge, backend]
+    read_only: true
+    tmpfs: [/tmp, /repo/apps/admin/.next/cache]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    environment:
+      WEB_HOST: ${WEB_HOST:?}
+      MERCHANT_HOST: ${MERCHANT_HOST:?}
+      PARTNER_HOST: ${PARTNER_HOST:?}
+      ADMIN_HOST: ${ADMIN_HOST:?}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/templates:/etc/nginx/templates:ro
+      - ./nginx/snippets:/etc/nginx/snippets:ro
+      - ./nginx/admin-allowlist.conf:/etc/nginx/admin-allowlist.conf:ro
+      - ./nginx/real-ip:/etc/nginx/real-ip:ro
+      - ${GIFTY_CERTS_DIR:-./certs}:/etc/nginx/certs:ro
+      - ${GIFTY_ACME_DIR:-./acme}:/var/www/acme:ro
+    depends_on: [web, merchant, partner, admin]
+    networks: [edge, metrics]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8081/nginx_status >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    logging:
+      driver: json-file
+      options: { max-size: "50m", max-file: "10" }
+
+  # ---------------------------------------------------------------------------------------------
+  # Monitoring (profile: monitoring). Everything binds to 127.0.0.1; reach Grafana over an SSH tunnel.
+  # ---------------------------------------------------------------------------------------------
+  prometheus:
+    profiles: [monitoring]
+    image: prom/prometheus:v2.55.1
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=30d
+      - --web.enable-lifecycle
+    volumes:
+      - ./monitoring/prometheus:/etc/prometheus:ro
+      - gifty_promdata:/prometheus
+    networks: [backend, metrics]
+    depends_on: [api, worker]
+
+  alertmanager:
+    profiles: [monitoring]
+    image: prom/alertmanager:v0.27.0
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+    volumes:
+      - ./monitoring/alertmanager:/etc/alertmanager:ro
+      - gifty_alertdata:/alertmanager
+    networks: [backend]
+
+  grafana:
+    profiles: [monitoring]
+    image: grafana/grafana:11.3.1
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?GRAFANA_ADMIN_PASSWORD is required with the monitoring profile}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3030}:3000"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - gifty_grafanadata:/var/lib/grafana
+    networks: [backend]
+    depends_on: [prometheus, loki]
+
+  loki:
+    profiles: [monitoring]
+    image: grafana/loki:3.2.1
+    restart: unless-stopped
+    command: ["-config.file=/etc/loki/loki.yml"]
+    volumes:
+      - ./monitoring/loki/loki.yml:/etc/loki/loki.yml:ro
+      - gifty_lokidata:/loki
+    networks: [backend]
+
+  promtail:
+    profiles: [monitoring]
+    image: grafana/promtail:3.2.1
+    restart: unless-stopped
+    command: ["-config.file=/etc/promtail/promtail.yml"]
+    volumes:
+      - ./monitoring/loki/promtail.yml:/etc/promtail/promtail.yml:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+    networks: [backend]
+    depends_on: [loki]
+
+  postgres-exporter:
+    profiles: [monitoring]
+    image: prometheuscommunity/postgres-exporter:v0.15.0
+    restart: unless-stopped
+    environment:
+      DATA_SOURCE_NAME: postgresql://gifty_app:${GIFTY_APP_PASSWORD:?}@postgres:5432/${POSTGRES_DB:-gifty}?sslmode=disable
+    networks: [backend]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  redis-exporter:
+    profiles: [monitoring]
+    image: oliver006/redis_exporter:v1.66.0
+    restart: unless-stopped
+    environment:
+      REDIS_ADDR: redis://redis:6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?}
+    networks: [backend]
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  nginx-exporter:
+    profiles: [monitoring]
+    image: nginx/nginx-prometheus-exporter:1.3.0
+    restart: unless-stopped
+    command: ["--nginx.scrape-uri=http://nginx:8081/nginx_status"]
+    networks: [metrics]
+    depends_on: [nginx]
+
+  node-exporter:
+    profiles: [monitoring]
+    image: prom/node-exporter:v1.8.2
+    restart: unless-stopped
+    command:
+      - --path.rootfs=/host
+      - --collector.textfile.directory=/textfile
+      - --collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc|var/lib/docker/.+)($$|/)
+    pid: host
+    volumes:
+      - /:/host:ro,rslave
+      - ${BACKUP_METRICS_DIR:-./textfile}:/textfile:ro
+    networks: [metrics]
+
+  minio:
+    profiles: [minio]
+    image: minio/minio:RELEASE.2024-10-13T13-34-11Z
+    restart: unless-stopped
+    # Compose interpolates inactive profiles too, so the credentials cannot be marked required here.
+    # An empty value would make MinIO fall back to its public default credentials, so refuse to start.
+    entrypoint:
+      - sh
+      - -c
+      - '[ -n "$$MINIO_ROOT_USER" ] && [ "$${#MINIO_ROOT_PASSWORD}" -ge 12 ] || { echo "MINIO_ROOT_USER and a 12+ character MINIO_ROOT_PASSWORD are required" >&2; exit 1; }; exec minio server /data --console-address 127.0.0.1:9001'
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-}
+    volumes:
+      - gifty_miniodata:/data
+    networks: [backend]
+
+networks:
+  edge: {}
+  backend:
+    internal: true
+  # nginx stub_status and host exporters; Prometheus joins it to scrape them. No published ports.
+  metrics:
+    internal: true
+
+volumes:
+  gifty_pgdata:
+  gifty_redisdata:
+  gifty_promdata:
+  gifty_alertdata:
+  gifty_grafanadata:
+  gifty_lokidata:
+  gifty_miniodata:

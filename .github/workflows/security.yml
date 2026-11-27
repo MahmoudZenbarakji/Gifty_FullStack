@@ -1,0 +1,96 @@
+name: Security
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  schedule:
+    - cron: "17 4 * * 1"
+
+concurrency:
+  group: security-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  dependency-audit:
+    name: Dependency audit (pnpm)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Audit runtime dependencies (known, documented exceptions only)
+        # Fails on any high/critical advisory in production dependencies except the ones listed in
+        # docs/security.md ("Accepted advisories"). Remove an ID from IGNORED when it is fixed.
+        run: |
+          set -euo pipefail
+          pnpm audit --prod --audit-level high --json > audit-prod.json || true
+          node -e '
+            const audit = JSON.parse(require("fs").readFileSync("audit-prod.json", "utf8"));
+            const ignored = new Set(process.env.IGNORED_ADVISORIES.split(",").filter(Boolean));
+            const bad = Object.values(audit.advisories || {}).filter(
+              (a) => ["high", "critical"].includes(a.severity) && !ignored.has(a.module_name + "@" + a.github_advisory_id),
+            );
+            for (const a of bad) console.log(a.severity, a.module_name, a.github_advisory_id, a.title);
+            if (bad.length) process.exit(1);
+            console.log("No unaccepted high/critical production advisories.");
+          '
+        env:
+          IGNORED_ADVISORIES: "zod@GHSA-mrhx-c7xc-m3w5"
+
+      - name: Full audit report (informational, includes dev tooling)
+        run: pnpm audit || true
+
+  codeql:
+    name: CodeQL (JavaScript/TypeScript)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+          queries: security-extended
+      # The repository is private without GitHub Advanced Security, so results cannot be uploaded to the
+      # Security tab. Analysis still runs and the SARIF file is kept as a build artifact. Switch `upload`
+      # to `always` and remove the artifact step if GHAS is ever enabled.
+      - uses: github/codeql-action/analyze@v3
+        with:
+          upload: never
+          output: codeql-results
+      - uses: actions/upload-artifact@v4
+        with:
+          name: codeql-sarif
+          path: codeql-results
+          retention-days: 30
+
+  secret-scan:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Run gitleaks
+        run: |
+          set -euo pipefail
+          version=8.21.2
+          curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/v${version}/gitleaks_${version}_linux_x64.tar.gz" | tar -xz gitleaks
+          ./gitleaks detect --source . --config .gitleaks.toml --redact --verbose --no-banner
