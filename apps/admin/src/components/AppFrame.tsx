@@ -42,6 +42,9 @@ export async function AppFrame({
             <Link className="gifty-locale-link" href="/cards">{t('nav.cards')}</Link>
             <Link className="gifty-locale-link" href="/customers">{t('nav.customers')}</Link>
             <Link className="gifty-locale-link" href="/orders">{t('nav.orders')}</Link>
+            {session.permissions.includes('admin:settlements:read') ? (
+              <Link className="gifty-locale-link" href="/settlements">{t('nav.settlements')}</Link>
+            ) : null}
             {session.permissions.includes('admin:audit:read') ? (
               <Link className="gifty-locale-link" href="/audit">{t('nav.audit')}</Link>
             ) : null}
