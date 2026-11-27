@@ -191,3 +191,21 @@ Card status after a correction: 0 → `fully_used`, = face → `active`, otherwi
 
 ### 7.5 Deferred
 Refunds and settlement approvals through maker-checker; partial deduction reversals; reverting the partner payment code/order status or excluding voided Redeems from partner reports (the void is visible in admin and in the ledger, and settlement works from the ledger); admin user/role management UI and TOTP enrolment flow; notifications to customers and approvers for `CARD_BALANCE_CORRECTED`; browser e2e in CI (covered at API level, recorded demo in the PR).
+
+## 8. Phase 5 — Hardening & Launch Readiness (Syria server)
+
+### 8.1 Production topology
+Docker Compose project `gifty` under `deploy/` (see [deployment-syria.md](./deployment-syria.md)). nginx is the only published service (80/443): it terminates TLS, routes the four hostnames to the Next.js apps, overwrites `X-Forwarded-For`, rate-limits, and enforces the admin allowlist. The Next.js BFFs call the API over the internal `backend` network; Postgres, Redis, the API and worker metrics are never published. Images come from one multi-stage `docker/Dockerfile` (non-root, production dependencies only, Next.js standalone output) and are transferable as a tarball for servers that cannot reach registries. Staging stays on Vercel.
+
+### 8.2 Runtime role and migrations
+A one-shot `migrate` job runs as the owner role (`gifty_migrator`) and then applies least-privilege grants for the runtime role (`gifty_app`): no UPDATE/DELETE on ledger and audit tables, no DELETE on approval requests, no DDL. The API and worker only ever connect as `gifty_app`. The deployment guard refuses to boot an internet-facing environment (`staging`, `testing`, `production`) with weak or reused secrets, the owner DB role, stub auth, an open admin allowlist or non-https CORS origins.
+
+### 8.3 Observability
+API and worker expose `/health/live`, `/health/ready` and Prometheus `/metrics` (HTTP latency/status, outbox backlog and dead letters, queue failures, ledger reconciliation result) on internal networks. Logs are structured JSON (pino) with `x-correlation-id` propagated from the BFF to the API and worker. The `monitoring` profile ships Prometheus alert rules, Alertmanager (receiver stubs), Grafana (provisioned dashboard), Loki and Promtail.
+
+### 8.4 Operations
+`deploy/scripts/` contains encrypted Postgres backups with retention and off-host rsync, a restore script (scratch or replace-live), a weekly restore verification that re-checks ledger invariants (`deploy/scripts/sql/ledger-invariants.sql`), an optional Redis RDB copy, a provisioning CLI for production accounts (no seed data in production; credentials printed once; audit-logged) and `deploy.sh` (preflight, build, up, smoke, rollback). Runbooks are in `docs/runbooks/`.
+
+### 8.5 Deferred
+Real PSP and SMS/email providers (stubs by decision), Next.js CSP with nonces, upgrading zod 3 to 4 (accepted advisory, see [security.md](./security.md)), high availability and WAL archiving, customer OTP in production until an SMS provider exists.
+

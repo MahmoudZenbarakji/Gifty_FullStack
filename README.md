@@ -28,11 +28,12 @@ Financial-grade gift card platform built for the **Syria launch market** with fo
 │   ├── config/       # Shared TS/ESLint configs, Zod env schemas, integer minor-unit money, RBAC/realms, i18n
 │   ├── db/           # Drizzle ORM schema, PostgreSQL 16 SQL migrations, append-only triggers, financial stubs
 │   └── ui/           # Shared RTL-aware React UI primitives & CSS tokens
-├── docker/           # PostgreSQL local init scripts (least-privilege runtime role setup)
-├── docs/             # Architecture documentation (docs/ARCHITECTURE.md)
-├── docker-compose.yml
+├── docker/           # Local PostgreSQL init scripts and the production Dockerfile (api, worker, Next.js apps)
+├── deploy/           # Production/pre-marketing stack for the Syria server: compose, nginx, backups, monitoring
+├── docs/             # Architecture, deployment, security and runbooks
+├── docker-compose.yml  # Local development services only
 ├── .env.example
-└── .github/workflows/ci.yml
+└── .github/workflows/  # ci.yml, security.yml, deploy-config.yml
 ```
 
 ## Prerequisites
@@ -71,6 +72,8 @@ Financial-grade gift card platform built for the **Syria launch market** with fo
    pnpm dev
    ```
 
+   The API dev server runs through `@swc-node/register` (`node -r @swc-node/register --watch src/main.ts`). It keeps the TypeScript decorator metadata NestJS dependency injection needs, which `tsx` (esbuild) drops, so guards such as `RealmAuthGuard` resolve correctly.
+
    - Customer Web: `http://localhost:3000` (defaults to `/ar` RTL, toggle to `/en` LTR)
    - Merchant Portal: `http://localhost:3001`
    - Partner Portal: `http://localhost:3002`
@@ -107,6 +110,17 @@ pnpm test         # Vitest unit tests across workspace packages and services
 pnpm db:generate  # Generate Drizzle SQL migrations from packages/db/src/schema
 pnpm db:migrate   # Apply SQL migrations to DATABASE_URL
 ```
+
+## Deployment, Operations & Security (Phase 5)
+
+- [`docs/deployment-syria.md`](./docs/deployment-syria.md): production/pre-marketing deployment on the Syria server (Docker Compose, nginx TLS, offline image transfer, first-boot provisioning, cron jobs, rollback).
+- [`docs/security.md`](./docs/security.md): secrets, client-IP trust model, admin allowlist, rate-limit review, cookie/CORS/TLS settings, dependency audit.
+- [`docs/runbooks/`](./docs/runbooks): backup and restore, incident response, ledger invariant violation, secret rotation.
+- `deploy/scripts/deploy.sh` is the single entry point (`preflight`, `build`, `up`, `provision`, `rollback`, ...).
+
+Observability: every service exposes `/health/live` and `/health/ready` (the API and worker also expose Prometheus `/metrics` on internal networks only) and logs structured JSON with correlation ids. The Compose `monitoring` profile adds Prometheus, Alertmanager, Grafana and Loki.
+
+CI runs build, typecheck, lint and tests (also as the least-privilege DB role), DB invariants, a security workflow (dependency audit, CodeQL, dependency review, secret scan) and a deploy workflow that builds the images and boots the full production stack.
 
 ## Architecture & Phase Scope
 

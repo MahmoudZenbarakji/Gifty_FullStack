@@ -96,4 +96,4 @@ jobs:
           set -euo pipefail
           version=8.21.2
           curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/v${version}/gitleaks_${version}_linux_x64.tar.gz" | tar -xz gitleaks
-          ./gitleaks detect --source . --redact --verbose --no-banner
+          ./gitleaks detect --source . --config .gitleaks.toml --redact --verbose --no-banner

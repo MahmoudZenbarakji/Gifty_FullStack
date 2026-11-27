@@ -1,0 +1,200 @@
+name: Deploy stack
+
+# Validates everything under deploy/ and docker/: shell scripts, compose, nginx, Prometheus rules and
+# a full end-to-end boot of the production stack (build images, migrate, start, smoke test).
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+    paths:
+      - "deploy/**"
+      - "docker/**"
+      - ".dockerignore"
+      - ".github/workflows/deploy-config.yml"
+      - "apps/**/next.config.ts"
+      - "apps/api/src/provision/**"
+      - "packages/db/src/migrate.ts"
+      - "packages/db/src/runtime-grants.ts"
+      - "pnpm-lock.yaml"
+
+concurrency:
+  group: deploy-config-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  static:
+    name: Static validation (shellcheck, compose, nginx, Prometheus)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TEST_ENV: ${{ github.workspace }}/ci-test.env
+      GIFTY_CERTS_DIR: ${{ github.workspace }}/ci-certs
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Shellcheck deploy scripts
+        run: shellcheck -S warning -x deploy/scripts/*.sh deploy/postgres/init/*.sh
+
+      - name: Generate a throwaway env file and self-signed certificate
+        run: |
+          set -euo pipefail
+          {
+            echo "APP_ENV=testing"
+            echo "WEB_HOST=web.gifty.test"
+            echo "MERCHANT_HOST=merchant.gifty.test"
+            echo "PARTNER_HOST=partner.gifty.test"
+            echo "ADMIN_HOST=admin.gifty.test"
+            echo "ADMIN_IP_ALLOWLIST=203.0.113.9,198.51.100.0/24"
+            echo "MINIO_ROOT_USER=ciminio"
+            echo "MINIO_ROOT_PASSWORD=$(openssl rand -hex 16)"
+            deploy/scripts/gen-secrets.sh 2>/dev/null
+          } > "$TEST_ENV"
+          mkdir -p "$GIFTY_CERTS_DIR"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj "/CN=gifty.test" \
+            -keyout "$GIFTY_CERTS_DIR/privkey.pem" -out "$GIFTY_CERTS_DIR/fullchain.pem" 2>/dev/null
+
+      - name: Preflight (env, certs, allowlist render, compose config)
+        run: GIFTY_ENV_FILE="$TEST_ENV" deploy/scripts/deploy.sh preflight
+
+      - name: Compose config with every profile
+        run: docker compose -f deploy/docker-compose.prod.yml --env-file "$TEST_ENV" --profile monitoring --profile minio config --quiet
+
+      - name: Preflight rejects an unsafe allowlist
+        run: |
+          set -u
+          sed 's/^ADMIN_IP_ALLOWLIST=.*/ADMIN_IP_ALLOWLIST=0.0.0.0\/0/' "$TEST_ENV" > "$RUNNER_TEMP/bad.env"
+          if GIFTY_ENV_FILE="$RUNNER_TEMP/bad.env" deploy/scripts/render-admin-allowlist.sh; then
+            echo "A wide-open allowlist was accepted"; exit 1
+          fi
+
+      - name: nginx -t against the rendered template
+        run: |
+          set -euo pipefail
+          docker run --rm \
+            --add-host web:127.0.0.1 --add-host merchant:127.0.0.1 --add-host partner:127.0.0.1 --add-host admin:127.0.0.1 \
+            -e WEB_HOST=web.gifty.test -e MERCHANT_HOST=merchant.gifty.test -e PARTNER_HOST=partner.gifty.test -e ADMIN_HOST=admin.gifty.test \
+            -v "$PWD/deploy/nginx/nginx.conf:/etc/nginx/nginx.conf:ro" \
+            -v "$PWD/deploy/nginx/templates:/etc/nginx/templates:ro" \
+            -v "$PWD/deploy/nginx/snippets:/etc/nginx/snippets:ro" \
+            -v "$PWD/deploy/nginx/admin-allowlist.conf:/etc/nginx/admin-allowlist.conf:ro" \
+            -v "$PWD/deploy/nginx/real-ip:/etc/nginx/real-ip:ro" \
+            -v "$GIFTY_CERTS_DIR:/etc/nginx/certs:ro" \
+            nginx:1.27-alpine nginx -t
+
+      - name: Prometheus rules and config
+        run: |
+          set -euo pipefail
+          docker run --rm --entrypoint promtool -v "$PWD/deploy/monitoring/prometheus:/etc/prometheus:ro" \
+            prom/prometheus:v2.55.1 check rules /etc/prometheus/alerts.yml
+          docker run --rm --entrypoint promtool -v "$PWD/deploy/monitoring/prometheus:/etc/prometheus:ro" \
+            prom/prometheus:v2.55.1 check config /etc/prometheus/prometheus.yml
+
+      - name: Alertmanager config
+        run: |
+          docker run --rm --entrypoint amtool -v "$PWD/deploy/monitoring/alertmanager:/etc/alertmanager:ro" \
+            prom/alertmanager:v0.27.0 check-config /etc/alertmanager/alertmanager.yml
+
+  stack:
+    name: Build images and boot the full stack
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GIFTY_ENV_FILE: ${{ github.workspace }}/ci-test.env
+      GIFTY_CERTS_DIR: ${{ github.workspace }}/ci-certs
+      GIFTY_ACME_DIR: ${{ github.workspace }}/ci-acme
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Generate a throwaway env file and self-signed certificate
+        run: |
+          set -euo pipefail
+          {
+            echo "APP_ENV=testing"
+            echo "WEB_HOST=web.gifty.test"
+            echo "MERCHANT_HOST=merchant.gifty.test"
+            echo "PARTNER_HOST=partner.gifty.test"
+            echo "ADMIN_HOST=admin.gifty.test"
+            echo "ADMIN_IP_ALLOWLIST=203.0.113.9"
+            echo "OTP_EXPOSE_DEV_CODE=true"
+            deploy/scripts/gen-secrets.sh 2>/dev/null
+          } > "$GIFTY_ENV_FILE"
+          mkdir -p "$GIFTY_CERTS_DIR" "$GIFTY_ACME_DIR"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj "/CN=gifty.test" \
+            -keyout "$GIFTY_CERTS_DIR/privkey.pem" -out "$GIFTY_CERTS_DIR/fullchain.pem" 2>/dev/null
+
+      - name: Build all six images
+        run: deploy/scripts/deploy.sh build ci
+
+      - name: Image sanity (non-root user, no dev tooling)
+        run: |
+          set -euo pipefail
+          for app in api worker web merchant partner admin; do
+            user="$(docker run --rm --entrypoint id gifty/$app:ci -un)"
+            echo "$app runs as $user"
+            [ "$user" = node ] || { echo "$app must not run as root"; exit 1; }
+          done
+          docker run --rm --entrypoint sh gifty/api:ci -c 'test ! -d /repo/node_modules/typescript || { echo "dev dependency typescript is in the runtime image"; exit 1; }'
+
+      - name: Start the stack (preflight, migrate, boot, smoke)
+        run: deploy/scripts/deploy.sh up
+
+      - name: Edge checks through nginx
+        run: |
+          set -euo pipefail
+          resolve() { echo "--resolve $1.gifty.test:443:127.0.0.1"; }
+          for app in web merchant partner; do
+            code="$(curl -sk $(resolve "$app") -o /dev/null -w '%{http_code}' "https://$app.gifty.test/api/health")"
+            echo "$app via nginx: $code"
+            [ "$code" = 200 ] || exit 1
+          done
+          echo "HTTP redirects to HTTPS:"
+          code="$(curl -s --resolve web.gifty.test:80:127.0.0.1 -o /dev/null -w '%{http_code}' http://web.gifty.test/)"
+          [ "$code" = 301 ] || { echo "expected 301 got $code"; exit 1; }
+          echo "HSTS header present:"
+          curl -skI $(resolve web) https://web.gifty.test/api/health | tee /dev/stderr | grep -i '^strict-transport-security'
+          echo "Admin is closed to non-allowlisted addresses, even with a spoofed X-Forwarded-For:"
+          code="$(curl -sk $(resolve admin) -H 'X-Forwarded-For: 203.0.113.9' -o /dev/null -w '%{http_code}' https://admin.gifty.test/api/health)"
+          [ "$code" = 403 ] || { echo "expected 403 got $code"; exit 1; }
+          echo "Unknown host is rejected at the TLS handshake:"
+          if curl -sk --resolve unknown.gifty.test:443:127.0.0.1 -o /dev/null https://unknown.gifty.test/; then
+            echo "unknown host was served"; exit 1
+          fi
+          echo "API and metrics are not published on the host:"
+          for port in 4000 9101 9090 5432 6379; do
+            if (exec 3<>/dev/tcp/127.0.0.1/$port) 2>/dev/null; then echo "port $port is reachable on the host"; exit 1; fi
+          done
+
+      - name: Provisioning CLI works inside the api container
+        run: |
+          set -euo pipefail
+          out="$(deploy/scripts/deploy.sh provision admin --email ci-admin@gifty.test --name 'CI Admin' --role company_super_admin)"
+          echo "$out" | grep -qi 'otpauth://'
+          echo "Admin provisioned (credentials intentionally not logged)"
+
+      - name: Ledger invariants hold on the booted database
+        run: |
+          set -euo pipefail
+          findings="$(docker compose -f deploy/docker-compose.prod.yml --env-file "$GIFTY_ENV_FILE" exec -T postgres \
+            psql -U gifty_migrator -d gifty -v ON_ERROR_STOP=1 --tuples-only --no-align < deploy/scripts/sql/ledger-invariants.sql)"
+          [ -z "$findings" ] || { echo "$findings"; exit 1; }
+
+      - name: Backup, then verify the restore into a scratch database
+        run: |
+          set -euo pipefail
+          export BACKUP_DIR="$RUNNER_TEMP/backups" BACKUP_METRICS_DIR="$RUNNER_TEMP/metrics" BACKUP_PASSPHRASE_FILE="$RUNNER_TEMP/backup.pass"
+          openssl rand -hex 32 > "$BACKUP_PASSPHRASE_FILE"
+          deploy/scripts/backup-postgres.sh
+          deploy/scripts/verify-restore.sh
+
+      - name: Container logs on failure
+        if: failure()
+        run: docker compose -f deploy/docker-compose.prod.yml --env-file "$GIFTY_ENV_FILE" logs --no-color --tail 200
+
+      - name: Tear down
+        if: always()
+        run: docker compose -f deploy/docker-compose.prod.yml --env-file "$GIFTY_ENV_FILE" --profile monitoring --profile minio down -v

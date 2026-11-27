@@ -126,7 +126,7 @@ cmd_smoke() {
 
 cmd_provision() {
   load_env
-  compose exec api node dist/provision/cli.js "$@"
+  compose exec -T api node dist/provision/cli.js "$@"
 }
 
 cmd_rollback() {
