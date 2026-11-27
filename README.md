@@ -63,7 +63,7 @@ Financial-grade gift card platform built for the **Syria launch market** with fo
    ```bash
    pnpm install
    pnpm db:migrate
-   pnpm db:seed   # prints the local cashier login + TOTP secret (refuses outside local/testing)
+   pnpm db:seed   # rich demo data + every demo login (refuses outside local/testing)
    ```
 
 4. **Run all apps in development mode:**
@@ -79,6 +79,10 @@ Financial-grade gift card platform built for the **Syria launch market** with fo
    - Partner Portal: `http://localhost:3002`
    - Company Admin: `http://localhost:3003`
    - Backend API: `http://localhost:4000` (`/health/live`, `/health/ready`, `/docs`, `/foundation/status`)
+
+> **Local demo guide:** [`docs/local-demo.md`](docs/local-demo.md) lists every seeded merchant, customer, card and staff
+> login (password + TOTP), how to read the stub customer OTP and how to print current TOTP codes
+> (`pnpm --silent demo:totp`). Optional: `SEED_FIXED_TOTP_SECRET=<base32> pnpm db:seed` gives all demo staff one secret.
 
 ### Try the Phase 2 cash flow
 

@@ -23,41 +23,10 @@ import {
   parseHexKey,
   type CardCodeKeyring,
 } from '@gifty/domain';
+import { seedDemoData, type DemoSeedSummary } from './seed-demo';
+import { SEED_DEFAULTS } from './seed-defaults';
 
-/** Publicly documented, local-only credentials. The seed refuses to run outside local/testing. */
-export const SEED_DEFAULTS = {
-  merchantSlug: 'demo-cafe',
-  partnerSlug: 'demo-exchange',
-  shopCode: 'DAMASCUS-01',
-  cashierEmail: 'cashier@demo-exchange.gifty.test',
-  cashierPassword: 'Cashier#Local1234',
-  cashierTotpSecret: 'JBSWY3DPEHPK3PXP',
-  partnerAdminEmail: 'admin@demo-exchange.gifty.test',
-  merchantBranchCode: 'DAMASCUS-01',
-  merchantSecondBranchCode: 'ALEPPO-01',
-  merchantCashierEmail: 'cashier@demo-cafe.gifty.test',
-  merchantManagerEmail: 'manager@demo-cafe.gifty.test',
-  merchantAdminEmail: 'admin@demo-cafe.gifty.test',
-  merchantPassword: 'Merchant#Local1234',
-  merchantTotpSecret: 'KRSXG5CTMVRXEZLU',
-  /** Issued to the demo customer at seed time (50,000 SYP) so the merchant deduct flow can be tried at once. */
-  demoCardCode: 'DEMK-2222-3333-4444',
-  demoCardFaceMinor: 5_000_000n,
-  /** Demo commission rates so settlements show a non-zero commission line (basis points). */
-  merchantCommissionBps: 500,
-  partnerCommissionBps: 200,
-  customerPhone: '+963911111111',
-  customerName: 'Demo Customer',
-  /** SYP minor units: 1 SYP = 100 minor. */
-  dailyCashLimitMinor: 500_000_000n,
-  totalCashLimitMinor: 5_000_000_000n,
-  /** Company admins: each needs its own authenticator entry; they approve each other's requests. */
-  adminRequesterEmail: 'requester@admin.gifty.test',
-  adminApproverEmail: 'approver@admin.gifty.test',
-  adminPassword: 'Admin#Local1234',
-  adminRequesterTotpSecret: 'MFRGGZDFMZTWQ2LK',
-  adminApproverTotpSecret: 'ONSWG4TFOQYTEMZU',
-} as const;
+export { SEED_DEFAULTS };
 
 export interface SeedInput {
   readonly db: GiftyDatabase;
@@ -65,6 +34,10 @@ export interface SeedInput {
   readonly appEnv: string;
   /** When given, an active demo card is issued to the demo customer (idempotent). */
   readonly cardSecrets?: { readonly pepper: string; readonly keyring: CardCodeKeyring };
+  /** Also seed the richer demo set: more merchants, customers, partners, cards, orders and deductions. */
+  readonly demoData?: boolean;
+  /** Local only: one base32 TOTP secret for every staff account (SEED_FIXED_TOTP_SECRET). */
+  readonly fixedTotpSecret?: string;
 }
 
 export interface SeedResult {
@@ -82,6 +55,7 @@ export interface SeedResult {
   readonly demoCardId: string | null;
   readonly adminRequesterId: string;
   readonly adminApproverId: string;
+  readonly demo: DemoSeedSummary | null;
 }
 
 export async function seedDatabase(input: SeedInput): Promise<SeedResult> {
@@ -122,7 +96,7 @@ export async function seedDatabase(input: SeedInput): Promise<SeedResult> {
     const [existingShop] = await tx
       .select()
       .from(partnerShops)
-      .where(eq(partnerShops.partnerId, partner.id))
+      .where(and(eq(partnerShops.partnerId, partner.id), eq(partnerShops.code, SEED_DEFAULTS.shopCode)))
       .limit(1);
     const shop =
       existingShop ??
@@ -166,8 +140,9 @@ export async function seedDatabase(input: SeedInput): Promise<SeedResult> {
     const products = await tx.select().from(giftCardProducts).where(eq(giftCardProducts.merchantId, merchant.id));
 
     const keyBytes = parseHexKey(input.totpEncryptionKey, 'TOTP_ENCRYPTION_KEY');
+    const totpSecretFor = (fallback: string): string => input.fixedTotpSecret ?? fallback;
     const passwordHash = await hashPassword(SEED_DEFAULTS.cashierPassword);
-    const totpSecretEncrypted = encryptString(keyBytes, 1, SEED_DEFAULTS.cashierTotpSecret);
+    const totpSecretEncrypted = encryptString(keyBytes, 1, totpSecretFor(SEED_DEFAULTS.cashierTotpSecret));
 
     const upsertStaff = async (
       email: string,
@@ -247,7 +222,7 @@ export async function seedDatabase(input: SeedInput): Promise<SeedResult> {
     );
 
     const merchantPasswordHash = await hashPassword(SEED_DEFAULTS.merchantPassword);
-    const merchantTotpEncrypted = encryptString(keyBytes, 1, SEED_DEFAULTS.merchantTotpSecret);
+    const merchantTotpEncrypted = encryptString(keyBytes, 1, totpSecretFor(SEED_DEFAULTS.merchantTotpSecret));
     const upsertMerchantStaff = async (
       email: string,
       displayName: string,
@@ -392,7 +367,7 @@ export async function seedDatabase(input: SeedInput): Promise<SeedResult> {
       role: 'company_operations' | 'company_finance',
       totpSecret: string,
     ): Promise<string> => {
-      const adminTotp = encryptString(keyBytes, 1, totpSecret);
+      const adminTotp = encryptString(keyBytes, 1, totpSecretFor(totpSecret));
       await tx
         .insert(users)
         .values({
@@ -435,7 +410,18 @@ export async function seedDatabase(input: SeedInput): Promise<SeedResult> {
       SEED_DEFAULTS.adminApproverTotpSecret,
     );
 
+    const demo = input.demoData
+      ? await seedDemoData({
+          tx,
+          keyBytes,
+          fixedTotpSecret: input.fixedTotpSecret,
+          cardSecrets: input.cardSecrets,
+          cashierByMerchant: new Map([[SEED_DEFAULTS.merchantSlug, merchantCashierId]]),
+        })
+      : null;
+
     return {
+      demo,
       adminRequesterId,
       adminApproverId,
       merchantId: merchant.id,

@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit",
     "provision": "node dist/provision/cli.js",
     "db:seed": "tsx src/seed/run-seed.ts",
+    "demo:totp": "tsx src/seed/demo-totp.ts",
     "lint": "eslint src",
     "test": "vitest run",
     "clean": "rm -rf dist *.tsbuildinfo"

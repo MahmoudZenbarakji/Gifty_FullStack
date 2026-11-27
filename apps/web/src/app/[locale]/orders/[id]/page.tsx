@@ -12,7 +12,7 @@ export default async function OrderPage({ params }: { params: Promise<{ locale: 
   const { locale, id } = await params;
   setRequestLocale(locale);
   if (!(await getSession())) {
-    redirect({ href: '/', locale });
+    redirect({ href: `/login?next=/orders/${encodeURIComponent(id)}`, locale });
   }
   const t = await getTranslations('orders');
   const result = await apiGet<OrderDto>(`/orders/${encodeURIComponent(id)}`);
@@ -21,8 +21,8 @@ export default async function OrderPage({ params }: { params: Promise<{ locale: 
   }
 
   return (
-    <AppFrame locale={locale} signedIn title={t('title')} subtitle="" switchPath={`/orders/${id}`}>
-      <div className="gifty-wide">
+    <AppFrame locale={locale} signedIn title={t('title')} switchPath={`/orders/${id}`} active="orders">
+      <div className="gw-container gw-section gw-narrow">
         <OrderView initial={result.data} locale={locale} />
       </div>
     </AppFrame>

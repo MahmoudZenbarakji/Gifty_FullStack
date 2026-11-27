@@ -17,7 +17,8 @@
     "clean": "turbo run clean",
     "db:generate": "pnpm --filter @gifty/db db:generate",
     "db:migrate": "pnpm --filter @gifty/db db:migrate",
-    "db:seed": "pnpm --filter @gifty/api db:seed"
+    "db:seed": "pnpm --filter @gifty/api db:seed",
+    "demo:totp": "pnpm --filter @gifty/api --silent demo:totp"
   },
   "devDependencies": {
     "turbo": "^2.5.4",

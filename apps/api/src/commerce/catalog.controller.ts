@@ -31,6 +31,8 @@ export class CatalogController {
           displayNameAr: merchant.displayNameAr,
           displayNameEn: merchant.displayNameEn,
           currencyCode: merchant.currencyCode,
+          category: merchant.category,
+          brandColor: merchant.brandColor,
           products: [],
         };
         byMerchant.set(merchant.id, entry);

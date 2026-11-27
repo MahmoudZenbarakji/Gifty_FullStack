@@ -2,20 +2,53 @@
   "brand": "GIFTY",
   "surfaceBadge": "Customer Web",
   "switchLocale": "العربية",
-  "footer": "GIFTY gift cards · Syria",
-  "footerMeta": "Pilot",
+  "footer": "GIFTY gift cards · Made for Syria",
+  "footerMeta": "Pilot · cash or online",
   "nav": {
     "home": "Gift cards",
     "orders": "My orders",
     "cards": "My cards",
-    "logout": "Sign out"
+    "logout": "Sign out",
+    "login": "Sign in"
   },
   "home": {
-    "title": "Send the perfect gift card",
-    "subtitle": "Choose a merchant gift card, pay online or in cash at a partner shop, and get your card instantly.",
+    "title": "Give a gift they will actually enjoy",
+    "subtitle": "Pick a favorite café, bookshop or sweet shop, pay online or in cash at a partner shop, and the card lands in your phone in seconds.",
     "signedOutTitle": "Sign in to buy",
-    "catalogTitle": "Available gift cards",
-    "empty": "No gift cards are available right now."
+    "catalogTitle": "Choose where to gift",
+    "empty": "No gift cards are available right now.",
+    "heroEyebrow": "Gift cards for Syria",
+    "ctaBrowse": "Browse gift cards",
+    "ctaSignIn": "Sign in",
+    "ctaCards": "Open my cards",
+    "heroCardCaption": "Gift card",
+    "heroCardAmount": "50,000 SYP",
+    "points": {
+      "cash": "Pay in cash at a partner shop",
+      "instant": "Card arrives instantly",
+      "use": "Spend it in the merchant's branches"
+    },
+    "catalogSubtitle": "Every card is redeemable at the merchant's branches and valid for a full year.",
+    "filterLabel": "Filter by category",
+    "filterAll": "All",
+    "from": "From {price}",
+    "howTitle": "How it works",
+    "steps": {
+      "choose": {
+        "title": "Choose",
+        "body": "Pick a merchant and an amount that suits the moment."
+      },
+      "pay": {
+        "title": "Pay",
+        "body": "Online in test mode, or cash with a code at a partner shop."
+      },
+      "enjoy": {
+        "title": "Enjoy",
+        "body": "Your card appears in your account, ready to show at the till."
+      }
+    },
+    "shopsTitle": "Pay cash near you",
+    "shopsSubtitle": "Partner exchange shops take your cash and confirm the order on the spot."
   },
   "auth": {
     "phone": "Mobile number",
@@ -26,7 +59,7 @@
     "verify": "Verify and sign in",
     "sending": "Sending…",
     "verifying": "Verifying…",
-    "codeSent": "We sent a code to your phone.",
+    "codeSent": "We sent a code to {phone}.",
     "devCode": "Development code (shown only in local environments): {code}",
     "changeNumber": "Use a different number",
     "errors": {
@@ -37,7 +70,17 @@
       "SMS_DELIVERY_FAILED": "We could not send the code. Please try again shortly.",
       "RATE_LIMITED": "Too many attempts. Please wait and try again.",
       "generic": "Something went wrong. Please try again."
-    }
+    },
+    "title": "Welcome to GIFTY",
+    "subtitle": "Sign in with your mobile number. We will text you a code.",
+    "panelTitle": "Gift cards that feel personal",
+    "panelBody": "Buy, send and spend gift cards from your favorite places in Syria.",
+    "signedInTitle": "You are signed in",
+    "continue": "Continue",
+    "devBannerTitle": "Local demo mode",
+    "devBannerBody": "No SMS is sent. The code appears right here. Pick a demo number to start.",
+    "devCodeTitle": "Your code (local demo only)",
+    "useCode": "Fill it in"
   },
   "buy": {
     "amount": "Amount",
@@ -49,7 +92,10 @@
     "errors": {
       "generic": "Could not create the order. Check the amount and try again.",
       "signIn": "Please sign in first."
-    }
+    },
+    "heading": "Amount",
+    "total": "You pay",
+    "signInToContinue": "Sign in to continue"
   },
   "orders": {
     "title": "My orders",
@@ -95,7 +141,14 @@
       "ORDER_NOT_PAYABLE": "This order can no longer be paid."
     },
     "voidedTitle": "This order was voided.",
-    "voidedBody": "GIFTY support voided the payment and the card can no longer be used."
+    "voidedBody": "GIFTY support voided the payment and the card can no longer be used.",
+    "browse": "Browse gift cards",
+    "stepsLabel": "Order progress",
+    "stepChoose": "Chosen",
+    "stepPay": "Payment",
+    "stepCard": "Card ready",
+    "orderNumber": "Order",
+    "placed": "Placed"
   },
   "cards": {
     "title": "My cards",
@@ -127,6 +180,31 @@
     "errors": {
       "generic": "Could not reveal the code. Please try again.",
       "RATE_LIMITED": "Too many reveals. Please wait and try again."
+    },
+    "browse": "Find a gift card",
+    "usedOf": "{used} used of {face}",
+    "tapToOpen": "Open card",
+    "remaining": "Remaining",
+    "details": "Card details"
+  },
+  "categories": {
+    "cafe": "Cafés",
+    "sweets": "Sweets",
+    "books": "Books",
+    "fashion": "Fashion",
+    "electronics": "Electronics",
+    "restaurants": "Restaurants",
+    "other": "More"
+  },
+  "merchant": {
+    "back": "All gift cards",
+    "notFound": "We could not find that merchant.",
+    "products": "Choose a gift card",
+    "noProducts": "This merchant has no gift cards right now.",
+    "perks": {
+      "redeem": "Redeemable in every branch",
+      "safe": "Only the merchant can deduct from your card",
+      "year": "Valid for a year"
     }
   }
 }

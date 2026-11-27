@@ -25,19 +25,29 @@ export function RevealCode({ cardId }: { cardId: string }) {
   }
 
   return (
-    <div className="gifty-stack">
+    <div className="gw-stack">
       {code ? (
         <>
-          <p className="gifty-code" data-testid="card-code">{code}</p>
-          <button className="gifty-btn gifty-btn--secondary" type="button" onClick={() => setCode(null)}>{t('hide')}</button>
+          <p className="gw-code" data-testid="card-code">
+            {code}
+          </p>
+          <button className="gw-btn gw-btn--ghost" type="button" onClick={() => setCode(null)}>
+            {t('hide')}
+          </button>
         </>
       ) : (
-        <button className="gifty-btn" type="button" disabled={busy} onClick={reveal}>
+        <button className="gw-btn" type="button" disabled={busy} onClick={reveal}>
           {busy ? t('revealing') : t('reveal')}
         </button>
       )}
-      <p className="gifty-muted">{t('revealNote')} {t('revealLogged')}</p>
-      {error ? <p className="gifty-alert gifty-alert--error" role="alert">{error}</p> : null}
+      <p className="gw-hint">
+        {t('revealNote')} {t('revealLogged')}
+      </p>
+      {error ? (
+        <p className="gw-error" role="alert">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }

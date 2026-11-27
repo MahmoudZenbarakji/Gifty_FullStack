@@ -25,6 +25,10 @@ export const merchants = pgTable(
     currencyCode: char('currency_code', { length: 3 }).notNull().default('SYP'),
     /** Platform commission on settled deductions, in basis points (100 = 1%). */
     commissionBps: integer('commission_bps').notNull().default(0),
+    /** Storefront category slug (cafe, sweets, books, ...) shown as a filter in the customer catalog. */
+    category: varchar('category', { length: 40 }),
+    /** Brand accent `#RRGGBB` used for the placeholder cover artwork until real images exist. */
+    brandColor: varchar('brand_color', { length: 7 }),
     status: tenantStatusEnum('status').notNull().default('active'),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),

@@ -241,6 +241,12 @@ importers:
 
   apps/web:
     dependencies:
+      '@fontsource-variable/readex-pro':
+        specifier: ^5.3.0
+        version: 5.3.0
+      '@fontsource-variable/reem-kufi':
+        specifier: ^5.3.0
+        version: 5.3.0
       '@gifty/config':
         specifier: workspace:*
         version: link:../../packages/config
@@ -1040,6 +1046,12 @@ packages:
 
   '@fastify/static@11.0.0':
     resolution: {integrity: sha512-QCa8K1wesN35bBXnI0zmXJWjUoisrTtiaXJpbGBUjWH6vATzQ9B0Z4GVjmoF08N7CtLHAOvUWzpUqxrFIJBuMQ==}
+
+  '@fontsource-variable/readex-pro@5.3.0':
+    resolution: {integrity: sha512-ebrEcz8sjzQk92x6K3WtYzOgEKTIDe5D+iPqef0YYvPdqCfxzVkRgpsog5POX4sWa7e4wccCQ1IhmMuRka2hZg==}
+
+  '@fontsource-variable/reem-kufi@5.3.0':
+    resolution: {integrity: sha512-Q2MbKKWX2JVUIGbs0GTdFp2GTahGmink5mFCo7kKLPYfbY9S8xdvCFC+eMSDI33jj8Cvox5QpWrifTUQol07iw==}
 
   '@formatjs/fast-memoize@3.1.7':
     resolution: {integrity: sha512-zXfhLpvA6T7+efdt9JLbBwZ00tT7NsBMDVnDu8rpHeNNv8KfRZAMo2gkG0k9lK/Nzc//3kJ9pImsfuJxk3KhUA==}
@@ -3867,6 +3879,10 @@ snapshots:
       fastify-plugin: 6.0.1
       fastq: 1.20.3
       glob: 14.0.6
+
+  '@fontsource-variable/readex-pro@5.3.0': {}
+
+  '@fontsource-variable/reem-kufi@5.3.0': {}
 
   '@formatjs/fast-memoize@3.1.7': {}
 
