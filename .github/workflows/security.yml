@@ -63,14 +63,14 @@ jobs:
       security-events: write
     steps:
       - uses: actions/checkout@v4
-      - uses: github/codeql-action/init@v3
+      - uses: github/codeql-action/init@v4
         with:
           languages: javascript-typescript
           queries: security-extended
       # The repository is private without GitHub Advanced Security, so results cannot be uploaded to the
       # Security tab. Analysis still runs and the SARIF file is kept as a build artifact. Switch `upload`
       # to `always` and remove the artifact step if GHAS is ever enabled.
-      - uses: github/codeql-action/analyze@v3
+      - uses: github/codeql-action/analyze@v4
         with:
           upload: never
           output: codeql-results
