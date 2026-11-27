@@ -92,6 +92,7 @@ export const giftCardStatusEnum = pgEnum('gift_card_status', [
   'fully_used',
   'expired',
   'blocked',
+  'voided',
 ]);
 
 export const otpChannelEnum = pgEnum('otp_channel', ['sms', 'email']);

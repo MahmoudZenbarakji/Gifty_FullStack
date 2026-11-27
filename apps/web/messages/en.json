@@ -111,7 +111,8 @@
       "partially_used": "Partially used",
       "fully_used": "Fully used",
       "expired": "Expired",
-      "blocked": "Blocked"
+      "blocked": "Blocked",
+      "voided": "Voided"
     },
     "events": {
       "issued": "Card issued",

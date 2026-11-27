@@ -57,7 +57,8 @@ function requireScope(actor: ActorContext): MerchantScope {
 }
 
 function effectiveState(card: typeof giftCards.$inferSelect): MerchantCardLookupDto['state'] {
-  if (card.status === 'blocked') return 'blocked';
+  // A voided card (its Redeem was cancelled by maker-checker) can never be spent again.
+  if (card.status === 'blocked' || card.status === 'voided') return 'blocked';
   if (card.status === 'expired' || card.expiresAt.getTime() <= Date.now()) return 'expired';
   if (card.status === 'fully_used' || card.balanceMinor <= 0n) return 'fully_used';
   return 'valid';

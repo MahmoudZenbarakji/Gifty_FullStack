@@ -13,6 +13,7 @@ import {
   verifyTotp,
 } from '@gifty/domain';
 import type {
+  AdminLoginBody,
   OtpRequestResultDto,
   MerchantLoginBody,
   PartnerLoginBody,
@@ -187,17 +188,21 @@ export class AuthService {
     return this.staffLogin('merchant_staff', body, meta);
   }
 
+  adminLogin(body: AdminLoginBody, meta: RequestMeta): Promise<SessionDto> {
+    return this.staffLogin('company_admin', body, meta);
+  }
+
   /**
-   * Password + mandatory TOTP login shared by the partner and merchant portals. The realm is part
-   * of every lookup, lockout key and audit action, so a staff account can never sign in to (or be
-   * locked out of) the other portal. Tenant scope comes from the user's role grant only.
+   * Password + mandatory TOTP login shared by the partner, merchant and company-admin surfaces. The
+   * realm is part of every lookup, lockout key and audit action, so an account can never sign in to
+   * (or be locked out of) another surface. Tenant scope comes from the user's role grant only.
    */
   private async staffLogin(
-    realm: 'partner_staff' | 'merchant_staff',
+    realm: 'partner_staff' | 'merchant_staff' | 'company_admin',
     body: PartnerLoginBody,
     meta: RequestMeta,
   ): Promise<SessionDto> {
-    const prefix = realm === 'partner_staff' ? 'partner' : 'merchant';
+    const prefix = realm === 'partner_staff' ? 'partner' : realm === 'merchant_staff' ? 'merchant' : 'admin';
     const email = body.email.trim().toLowerCase();
     const failureKey = `${prefix}-login-fail:${email}`;
     if (meta.ipAddress) {
@@ -278,6 +283,11 @@ export class AuthService {
         shopId: grant.shopId ?? undefined,
         profile: { partnerId: grant.partnerId, shopId: grant.shopId },
       };
+    } else if (realm === 'company_admin') {
+      if (grant.merchantId || grant.partnerId || grant.branchId || grant.shopId) {
+        return fail('tenant_scoped_admin_grant', user.id);
+      }
+      scope = { profile: {} };
     } else {
       if (!grant.merchantId) {
         return fail('no_merchant_grant', user.id);
@@ -327,7 +337,9 @@ export class AuthService {
       ttlHours:
         realm === 'partner_staff'
           ? this.config.env.PARTNER_SESSION_TTL_HOURS
-          : this.config.env.MERCHANT_SESSION_TTL_HOURS,
+          : realm === 'merchant_staff'
+            ? this.config.env.MERCHANT_SESSION_TTL_HOURS
+            : this.config.env.ADMIN_SESSION_TTL_HOURS,
       ipAddress: meta.ipAddress,
       userAgent: meta.userAgent,
     });

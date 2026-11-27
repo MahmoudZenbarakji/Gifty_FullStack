@@ -1,7 +1,7 @@
 export type OrderStatus = 'pending_payment' | 'paid' | 'cancelled' | 'expired';
 export type PaymentMethod = 'bank_card' | 'syriatel_cash' | 'mtn_cash' | 'shamcash' | 'partner_cash';
 export type PaymentCodeStatus = 'pending' | 'paid' | 'expired' | 'cancelled';
-export type GiftCardStatus = 'active' | 'partially_used' | 'fully_used' | 'expired' | 'blocked';
+export type GiftCardStatus = 'active' | 'partially_used' | 'fully_used' | 'expired' | 'blocked' | 'voided';
 
 export interface ProductDto {
   readonly id: string;
@@ -107,7 +107,7 @@ export interface RevealedCodeDto {
 
 export interface SessionUserDto {
   readonly id: string;
-  readonly realm: 'customer' | 'partner_staff' | 'merchant_staff';
+  readonly realm: 'customer' | 'partner_staff' | 'merchant_staff' | 'company_admin';
   readonly role: string;
   readonly displayName: string | null;
   readonly shopId?: string | null;

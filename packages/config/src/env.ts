@@ -50,6 +50,8 @@ export const apiEnvSchema = baseEnvSchema.extend({
   CUSTOMER_SESSION_TTL_HOURS: z.coerce.number().int().positive().default(168),
   PARTNER_SESSION_TTL_HOURS: z.coerce.number().int().positive().default(12),
   MERCHANT_SESSION_TTL_HOURS: z.coerce.number().int().positive().default(12),
+  ADMIN_SESSION_TTL_HOURS: z.coerce.number().int().positive().max(24).default(8),
+  ADMIN_SESSION_IDLE_MINUTES: z.coerce.number().int().positive().max(240).default(30),
   PAYMENT_CODE_TTL_MINUTES: z.coerce.number().int().positive().default(1440),
   MAX_PENDING_ORDERS_PER_CUSTOMER: z.coerce.number().int().positive().default(5),
   ENABLE_SWAGGER: z

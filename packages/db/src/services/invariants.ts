@@ -2,7 +2,14 @@ import { sql } from 'drizzle-orm';
 import type { DbExecutor } from './executor';
 
 export interface InvariantFinding {
-  readonly check: 'unbalanced_ledger_tx' | 'liability_vs_card_balances' | 'paid_order_without_card' | 'card_without_paid_order' | 'card_balance_vs_deductions' | 'deduction_vs_ledger';
+  readonly check:
+    | 'unbalanced_ledger_tx'
+    | 'liability_vs_card_balances'
+    | 'paid_order_without_card'
+    | 'card_without_paid_order'
+    | 'card_balance_vs_deductions'
+    | 'deduction_vs_ledger'
+    | 'correction_vs_ledger';
   readonly detail: string;
 }
 
@@ -16,8 +23,9 @@ export interface InvariantReport {
  *  1. every ledger transaction nets to zero,
  *  2. per merchant/currency, gift-card liability equals the sum of cached card balances,
  *  3. paid orders and issued cards correspond one-to-one,
- *  4. face value = remaining balance + recorded deductions for every card,
- *  5. every deduction row matches the debit it posted to the card's liability account.
+ *  4. remaining balance = face value - deductions + approved corrections for every card,
+ *  5. every deduction row matches the debit it posted to the card's liability account,
+ *  6. every approved correction matches the liability movement its compensating entry posted.
  */
 export async function checkLedgerInvariants(ex: DbExecutor): Promise<InvariantReport> {
   const findings: InvariantFinding[] = [];
@@ -67,16 +75,22 @@ export async function checkLedgerInvariants(ex: DbExecutor): Promise<InvariantRe
     findings.push({ check: 'card_without_paid_order', detail: row.id });
   }
 
-  const drift = await ex.execute<{ id: string; face: string; balance: string; spent: string }>(sql`
+  const drift = await ex.execute<{ id: string; face: string; balance: string; spent: string; corrected: string }>(sql`
+    WITH spent AS (
+      SELECT gift_card_id, SUM(amount_minor) AS total FROM card_deductions GROUP BY gift_card_id
+    ), corrected AS (
+      SELECT gift_card_id, SUM(delta_minor) AS total FROM card_balance_corrections GROUP BY gift_card_id
+    )
     SELECT c.id::text, c.face_value_minor::text AS face, c.balance_minor::text AS balance,
-           COALESCE(SUM(d.amount_minor), 0)::text AS spent
-    FROM gift_cards c LEFT JOIN card_deductions d ON d.gift_card_id = c.id
-    GROUP BY c.id
-    HAVING c.face_value_minor <> c.balance_minor + COALESCE(SUM(d.amount_minor), 0)`);
+           COALESCE(s.total, 0)::text AS spent, COALESCE(k.total, 0)::text AS corrected
+    FROM gift_cards c
+    LEFT JOIN spent s ON s.gift_card_id = c.id
+    LEFT JOIN corrected k ON k.gift_card_id = c.id
+    WHERE c.balance_minor <> c.face_value_minor - COALESCE(s.total, 0) + COALESCE(k.total, 0)`);
   for (const row of drift.rows) {
     findings.push({
       check: 'card_balance_vs_deductions',
-      detail: `card ${row.id}: face ${row.face} != balance ${row.balance} + deductions ${row.spent}`,
+      detail: `card ${row.id}: balance ${row.balance} != face ${row.face} - deductions ${row.spent} + corrections ${row.corrected}`,
     });
   }
 
@@ -90,6 +104,20 @@ export async function checkLedgerInvariants(ex: DbExecutor): Promise<InvariantRe
     HAVING COUNT(a.id) <> 1`);
   for (const row of mismatched.rows) {
     findings.push({ check: 'deduction_vs_ledger', detail: row.id });
+  }
+
+  const unmatchedCorrections = await ex.execute<{ id: string }>(sql`
+    SELECT k.id::text
+    FROM card_balance_corrections k
+    LEFT JOIN ledger_entries e ON e.transaction_id = k.ledger_transaction_id
+      AND e.amount_minor = ABS(k.delta_minor)
+      AND e.direction = (CASE WHEN k.delta_minor > 0 THEN 'credit' ELSE 'debit' END)::ledger_entry_direction
+    LEFT JOIN ledger_accounts a ON a.id = e.account_id
+      AND a.code LIKE 'GIFT_CARD_LIABILITY:%' AND a.merchant_id = k.merchant_id
+    GROUP BY k.id
+    HAVING COUNT(a.id) <> 1`);
+  for (const row of unmatchedCorrections.rows) {
+    findings.push({ check: 'correction_vs_ledger', detail: row.id });
   }
 
   return { ok: findings.length === 0, findings };

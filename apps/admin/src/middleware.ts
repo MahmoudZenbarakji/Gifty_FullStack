@@ -6,8 +6,9 @@ import { routing } from './i18n/routing';
 const intlMiddleware = createMiddleware(routing);
 
 /**
- * Defense-in-depth IP allowlist middleware for apps/admin (paired with Cloudflare WAF on admin.*).
- * Enforced whenever ADMIN_IP_ALLOWLIST is set and non-empty.
+ * Defense-in-depth IP allowlist middleware for apps/admin (paired with Cloudflare WAF on admin.*
+ * and the API's own AdminIpAllowlistGuard). Enforced whenever ADMIN_IP_ALLOWLIST is set and
+ * non-empty, on pages and on the BFF/session routes alike.
  */
 export default function middleware(request: NextRequest) {
   const rawAllowlist = process.env.ADMIN_IP_ALLOWLIST;
@@ -27,9 +28,12 @@ export default function middleware(request: NextRequest) {
     }
   }
 
+  if (request.nextUrl.pathname.startsWith('/api/')) {
+    return NextResponse.next();
+  }
   return intlMiddleware(request);
 }
 
 export const config = {
-  matcher: ['/', '/(ar|en)/:path*'],
+  matcher: ['/', '/(ar|en)/:path*', '/api/bff/:path*', '/api/session/:path*'],
 };

@@ -111,7 +111,8 @@
       "partially_used": "مستخدمة جزئياً",
       "fully_used": "مستخدمة بالكامل",
       "expired": "منتهية",
-      "blocked": "محظورة"
+      "blocked": "محظورة",
+      "voided": "ملغاة"
     },
     "events": {
       "issued": "إصدار البطاقة",

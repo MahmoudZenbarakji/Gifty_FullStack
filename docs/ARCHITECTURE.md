@@ -90,6 +90,7 @@ The workspace uses **Turborepo + pnpm** with strict TypeScript end-to-end:
 - Sensitive admin actions (balance adjustments, deduction reversals, Redeem corrections, refunds, settlement approvals) flow through `approval_requests`.
 - Even with a solo founder, **two distinct `company_admin` accounts** (requester and approver) are required.
 - PostgreSQL enforces `CHECK (approved_by_admin_id IS NULL OR requested_by_admin_id <> approved_by_admin_id)` so self-approval is structurally impossible at the database layer.
+- Phase 4 implements the workflow for card corrections; see [§7](#7-phase-4--company-admin--maker-checker-corrections).
 
 ### 3.6 Pilot Payment Rails (Stubbed Online vs Real Partner Cash)
 - Online rails (`bank_card`, `syriatel_cash`, `mtn_cash`, `shamcash`) are implemented behind `PaymentProvider` using `StubPaymentProvider` (`ONLINE_PAYMENTS_MODE=stub`) for the pilot.
@@ -156,3 +157,37 @@ The Phase 2 seed also creates, for `demo-cafe`, two branches (`DAMASCUS-01`, `AL
 
 ### 6.5 Deferred
 Admin corrections/reversals (Phase 4), settlements of the merchant payable, POS API, refunds, merchant staff management UI, branch reports, customer push notification for `CARD_DEDUCTED` (the outbox event is emitted), and browser e2e in CI (the flow is covered at API level; a recorded demo accompanies the PR).
+
+## 7. Phase 4 — Company Admin & Maker-Checker Corrections
+
+### 7.1 Admin realm
+- **Login**: `POST /auth/admin/login` (email + password + mandatory TOTP, same lockout/replay protection as staff logins) sits behind `AdminIpAllowlistGuard`; every `/admin/*` route stacks the same guard with `RealmAuthGuard`, `RolesGuard`, `@RequireRealm('company_admin')`, `@RequireTotp()` and a per-route permission. Denied IPs are audited (`admin.ip_denied`). A `company_admin` role grant must not carry merchant/partner scope.
+- **Sessions**: TTL `ADMIN_SESSION_TTL_HOURS` (default 8, max 24) and idle timeout `ADMIN_SESSION_IDLE_MINUTES` (default 30): `sessions.last_seen_at` is refreshed at most once a minute and an idle admin session is revoked on its next use.
+- **Permissions** (Phase 1 RBAC): reads need `admin:dashboard:read`; the audit log `admin:audit:read`; ledger lines on card detail `admin:ledger:read`; raising a request `admin:approvals:request`; approving/rejecting `admin:approvals:decide` (operations, finance, super admin). Support can request but not decide; the auditor is read-only.
+- **Dashboard** (`apps/admin`, port 3003): BFF with HttpOnly `SameSite=Strict` `gifty_admin_session` cookie, path allowlist, Origin/Fetch-Metadata check, client IP forwarded to the API; the Next middleware applies the IP allowlist to pages *and* `/api/bff|session`. Arabic/RTL default. Pages: overview (KPIs, outstanding liability, partner cash held, ledger health), approvals (filter by status, detail with before/after and ledger preview, approve/reject/withdraw), cards (search by full code — hashed lookup, rate-limited, audited, masked result — and card detail with redeem, deductions, corrections, ledger lines and request forms), customers (masked contacts), orders, audit log.
+
+### 7.2 Correction types and ledger postings
+All amounts are integer minor units in the card currency; every approval posts a **new** balanced transaction (`reference_type = 'gift_card'`, `reference_id = card`, `created_by = approver`), never edits an earlier one.
+
+| Request (`action_type`) | Target | Rule | Ledger transaction |
+| --- | --- | --- | --- |
+| `balance_adjustment` credit | `gift_card` | new balance ≤ face value; card not voided | `card_balance_adjust`: Dr `CARD_BALANCE_ADJUSTMENTS:{CCY}` (expense) / Cr `GIFT_CARD_LIABILITY:{merchant}:{CCY}` |
+| `balance_adjustment` debit | `gift_card` | amount ≤ balance; card not voided | `card_balance_adjust`: Dr liability / Cr `CARD_BALANCE_ADJUSTMENTS:{CCY}` |
+| `deduction_reversal` | `card_deduction` | whole deduction, once per deduction | `card_deduct_reversal` (`reversal_of_tx_id` = the deduct tx): Dr `MERCHANT_SETTLEMENT_PAYABLE:{merchant}:{CCY}` / Cr liability |
+| `redeem_void` | `partner_payment_code` | partner-cash order, code `paid`, card **unspent** (balance = face = cash collected), once | `card_redeem_void` (`reversal_of_tx_id` = the issue tx): Dr liability / Cr `PARTNER_CASH_HELD:{partner}:{CCY}`; card → `voided`, balance 0 |
+
+Card status after a correction: 0 → `fully_used`, = face → `active`, otherwise `partially_used`; `blocked`/`expired` are kept. A `voided` card (`CHECK status <> 'voided' OR balance = 0`) is refused by merchant lookup/deduct (`CARD_BLOCKED`) and cannot be corrected further.
+
+### 7.3 Workflow guarantees
+- **Request** (`POST /admin/approvals`, `Idempotency-Key`): validated against the current card; stores the typed payload, a before snapshot, the after preview with the exact ledger lines, the reason (10–1000 chars) and the requester. At most one pending request per `(action_type, target)` (partial unique index).
+- **Approve** (`POST /admin/approvals/:id/approve`, `Idempotency-Key`): one transaction locks the approval then the card (`FOR UPDATE`, fixed order), refuses the requester (`403 SELF_APPROVAL_FORBIDDEN`), refuses non-pending rows (`409 APPROVAL_NOT_PENDING`), re-validates on the locked rows and refuses a stale preview (`409 STALE_APPROVAL_REQUEST` if balance/status moved since the request). It then posts the ledger transaction, updates the card, inserts an immutable `card_balance_corrections` row (unique per approval, per reversed deduction and per voided payment code), marks the request approved with `executed_ledger_tx_id`, writes the audit row and enqueues `CARD_BALANCE_CORRECTED`. Concurrent approvals execute exactly once; a retried key replays the stored response.
+- **Reject** (different admin, reason required) and **withdraw** (requester only) never touch the ledger.
+- **Database backstops**: requester ≠ approver and requester ≠ rejecter are CHECK constraints; a decided request must carry consistent decision columns (approved ⇒ `executed_ledger_tx_id`); a trigger forbids deleting approval requests and any update once decided (and changes to the request's payload/reason/requester at any time); `card_balance_corrections` is append-only and its math (`before + delta = after ≥ 0`) is checked. Denials are stored in the idempotency row and audit-logged.
+- **Invariants**: `checkInvariants` now checks `balance = face − deductions + Σ corrections` per card and that each correction's ledger transaction moves the card's liability by exactly its delta.
+- The customer's card history lists executed corrections as `adjustment` entries.
+
+### 7.4 Local seed
+`pnpm db:seed` creates two company admins with separate TOTP secrets: `requester@admin.gifty.test` (operations) and `approver@admin.gifty.test` (finance), password `Admin#Local1234` (local only; printed by the seed). Each can approve the other's requests, never their own.
+
+### 7.5 Deferred
+Refunds and settlement approvals through maker-checker; partial deduction reversals; reverting the partner payment code/order status or excluding voided Redeems from partner reports (the void is visible in admin and in the ledger, and settlement works from the ledger); admin user/role management UI and TOTP enrolment flow; notifications to customers and approvers for `CARD_BALANCE_CORRECTED`; browser e2e in CI (covered at API level, recorded demo in the PR).
