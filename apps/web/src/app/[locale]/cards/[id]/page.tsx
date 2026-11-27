@@ -46,6 +46,15 @@ export default async function CardPage({ params }: { params: Promise<{ locale: s
                 <strong>{t(`events.${item.type}`)}</strong>
                 <br />
                 <span className="gifty-muted">{dateTime(item.occurredAt, locale)}</span>
+                {item.type === 'deduction' && (item.branchNameAr || item.receiptNumber) ? (
+                  <>
+                    <br />
+                    <span className="gifty-muted">
+                      {locale === 'ar' ? item.branchNameAr : item.branchNameEn}
+                      {item.receiptNumber ? <> · <span dir="ltr">{item.receiptNumber}</span></> : null}
+                    </span>
+                  </>
+                ) : null}
               </span>
               <span>
                 <strong>{money(item.amountMinor, card.currencyCode, locale)}</strong>

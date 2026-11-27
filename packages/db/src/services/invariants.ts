@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm';
 import type { DbExecutor } from './executor';
 
 export interface InvariantFinding {
-  readonly check: 'unbalanced_ledger_tx' | 'liability_vs_card_balances' | 'paid_order_without_card' | 'card_without_paid_order';
+  readonly check: 'unbalanced_ledger_tx' | 'liability_vs_card_balances' | 'paid_order_without_card' | 'card_without_paid_order' | 'card_balance_vs_deductions' | 'deduction_vs_ledger';
   readonly detail: string;
 }
 
@@ -15,7 +15,9 @@ export interface InvariantReport {
  * Read-only accounting invariants used by tests and the reconciliation worker:
  *  1. every ledger transaction nets to zero,
  *  2. per merchant/currency, gift-card liability equals the sum of cached card balances,
- *  3. paid orders and issued cards correspond one-to-one.
+ *  3. paid orders and issued cards correspond one-to-one,
+ *  4. face value = remaining balance + recorded deductions for every card,
+ *  5. every deduction row matches the debit it posted to the card's liability account.
  */
 export async function checkLedgerInvariants(ex: DbExecutor): Promise<InvariantReport> {
   const findings: InvariantFinding[] = [];
@@ -63,6 +65,31 @@ export async function checkLedgerInvariants(ex: DbExecutor): Promise<InvariantRe
     SELECT c.id::text FROM gift_cards c JOIN orders o ON o.id = c.order_id WHERE o.status <> 'paid'`);
   for (const row of cardNoOrder.rows) {
     findings.push({ check: 'card_without_paid_order', detail: row.id });
+  }
+
+  const drift = await ex.execute<{ id: string; face: string; balance: string; spent: string }>(sql`
+    SELECT c.id::text, c.face_value_minor::text AS face, c.balance_minor::text AS balance,
+           COALESCE(SUM(d.amount_minor), 0)::text AS spent
+    FROM gift_cards c LEFT JOIN card_deductions d ON d.gift_card_id = c.id
+    GROUP BY c.id
+    HAVING c.face_value_minor <> c.balance_minor + COALESCE(SUM(d.amount_minor), 0)`);
+  for (const row of drift.rows) {
+    findings.push({
+      check: 'card_balance_vs_deductions',
+      detail: `card ${row.id}: face ${row.face} != balance ${row.balance} + deductions ${row.spent}`,
+    });
+  }
+
+  const mismatched = await ex.execute<{ id: string }>(sql`
+    SELECT d.id::text
+    FROM card_deductions d
+    LEFT JOIN ledger_entries e ON e.transaction_id = d.ledger_transaction_id
+      AND e.direction = 'debit' AND e.amount_minor = d.amount_minor
+    LEFT JOIN ledger_accounts a ON a.id = e.account_id AND a.code LIKE 'GIFT_CARD_LIABILITY:%'
+    GROUP BY d.id
+    HAVING COUNT(a.id) <> 1`);
+  for (const row of mismatched.rows) {
+    findings.push({ check: 'deduction_vs_ledger', detail: row.id });
   }
 
   return { ok: findings.length === 0, findings };

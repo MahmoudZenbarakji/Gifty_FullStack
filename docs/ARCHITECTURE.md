@@ -130,4 +130,29 @@ CI (`.github/workflows/ci.yml`) validates on every push and pull request:
 `pnpm db:migrate && pnpm db:seed` creates one merchant (`demo-cafe`, fixed amounts 50,000 / 100,000 / 250,000 SYP), one partner (`demo-exchange`) with shop `DAMASCUS-01` and cash caps, a cashier with TOTP, and a customer phone. Credentials are printed by the seed command; it refuses to run outside `local`/`testing`.
 
 ### 5.5 Deferred
-Business-parameter config tables, live PSP + reconciliation polling, browser (Playwright) e2e in CI (the e2e happy path runs at API level), receive/share-a-gift page, PDF/email receipts, partner new-code notifications, QR camera scanning (manual code entry), merchant deduct (Phase 3), admin corrections (Phase 4), settlements, customer social login/2FA, and a real SMS provider.
+Business-parameter config tables, live PSP + reconciliation polling, browser (Playwright) e2e in CI (the e2e happy path runs at API level), receive/share-a-gift page, PDF/email receipts, partner new-code notifications, QR camera scanning (manual code entry), admin corrections (Phase 4), settlements, customer social login/2FA, and a real SMS provider.
+
+## 6. Phase 3 — Merchant Portal: Card Lookup & Deduct
+
+### 6.1 Flow
+1. **Merchant staff** (`merchant_staff` realm) sign in with email + password + mandatory TOTP (`POST /auth/merchant/login`, session TTL `MERCHANT_SESSION_TTL_HOURS`, default 12). Roles follow the Phase 1 RBAC: cashier and manager are pinned to one branch via `user_roles`; a merchant admin spans all branches and must pick one per deduct.
+2. **Lookup** (`POST /merchant/cards/lookup`, `{ code }`): returns the balance of a card owned by the staff member's merchant. Unknown codes and other merchants' codes both return `{ state: 'invalid' }`, so a code can never be probed across tenants (the audit row records the real reason). Invalid lookups are rate-limited (10 per 15 minutes per staff member). Every lookup is audit-logged (`merchant.card.lookup`).
+3. **Deduct** (`POST /merchant/cards/:id/deduct`, `Idempotency-Key`, `{ amountMinor, reference?, branchId? }`): partial use allowed, `0 < amount <= balance`. One transaction locks the card row `FOR UPDATE`, re-checks status/expiry/balance, updates the balance, inserts the immutable `card_deductions` row (receipt number `GR-########`, card, merchant, branch, cashier, amount, before/after balance, `spent_at`), posts the ledger transaction, writes the audit row and enqueues the `CARD_DEDUCTED` outbox event.
+4. **Receipt** (`GET /merchant/deductions/:id`) is a printable page plus a plain-text download; `GET /merchant/deductions` lists the branch's deductions with today's total (admins see all branches); `GET /merchant/branches` feeds the admin branch picker.
+5. The customer's *My cards* history shows the deduction (branch and receipt number) immediately.
+
+### 6.2 Guarantees
+- **Ledger**: each deduct posts a balanced double entry — debit `GIFT_CARD_LIABILITY:{merchant}:{CCY}` (liability falls), credit `MERCHANT_SETTLEMENT_PAYABLE:{merchant}:{CCY}` (GIFTY now owes the merchant). The deferred balance trigger and append-only triggers from Phase 1 apply; `card_deductions` is append-only too. Settlement of that payable is out of scope.
+- **No overspend**: `gift_cards.balance_minor >= 0` CHECK, `chk_card_deductions_balance_math` (`before - amount = after`), `fully_used` implies balance 0, and the application check under the row lock. N parallel deducts of the same card produce exactly the affordable number of successes and a ledger that still balances (integration test).
+- **Idempotency**: the key is stored with the response in the same transaction; a duplicate press or retry returns the original receipt without a second deduction. The web panel keeps one key per distinct attempt.
+- **Tenant isolation / IDOR**: scope comes from `user_roles`, never the request. Cards, deductions and branches are queried with the merchant (and, for cashiers/managers, branch) in the WHERE clause and the card row is locked through that scoped query, so foreign IDs return `404`. Composite foreign keys `(card_id, merchant_id)` and `(branch_id, merchant_id)` make the database itself refuse cross-merchant rows. Customer, partner and company-admin tokens get `403` on `/merchant/*` and merchant tokens get `403` elsewhere.
+- **Invariant checks**: `checkInvariants` additionally verifies card balance vs. deductions and deductions vs. ledger.
+
+### 6.3 Web surface
+`apps/merchant` mirrors the partner BFF: HttpOnly `gifty_merchant_session` cookie, per-surface proxy allowlist (`merchant/me|branches|deductions`, `merchant/cards/lookup`, `merchant/cards/:id/deduct`), Origin check, Arabic/RTL default. Pages: sign in / deduct, transactions, receipt (print CSS for 80 mm paper). The optional camera QR scan uses the browser `BarcodeDetector` where available; manual code entry always works.
+
+### 6.4 Local seed
+The Phase 2 seed also creates, for `demo-cafe`, two branches (`DAMASCUS-01`, `ALEPPO-01`), a cashier, a branch manager and a merchant admin (shared TOTP secret, printed by `pnpm db:seed`), and one issued 50,000 SYP card owned by the demo customer (`DEMK-2222-3333-4444`, local only).
+
+### 6.5 Deferred
+Admin corrections/reversals (Phase 4), settlements of the merchant payable, POS API, refunds, merchant staff management UI, branch reports, customer push notification for `CARD_DEDUCTED` (the outbox event is emitted), and browser e2e in CI (the flow is covered at API level; a recorded demo accompanies the PR).

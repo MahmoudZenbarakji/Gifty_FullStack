@@ -6,6 +6,7 @@ import {
   pgTable,
   text,
   timestamp,
+  unique,
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
@@ -44,7 +45,10 @@ export const merchantBranches = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },
-  (table) => [index('idx_merchant_branches_merchant_id').on(table.merchantId)],
+  (table) => [
+    index('idx_merchant_branches_merchant_id').on(table.merchantId),
+    unique('uq_merchant_branches_id_merchant').on(table.id, table.merchantId),
+  ],
 );
 
 export const partners = pgTable(

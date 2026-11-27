@@ -2,9 +2,11 @@ import { Body, Controller, Get, HttpCode, Post, Req, UseGuards } from '@nestjs/c
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { AUTH_REALMS, realmRequiresTotp, type ActorContext } from '@gifty/config';
 import {
+  merchantLoginSchema,
   partnerLoginSchema,
   requestOtpSchema,
   verifyOtpSchema,
+  type MerchantLoginBody,
   type PartnerLoginBody,
   type RequestOtpBody,
   type VerifyOtpBody,
@@ -67,6 +69,16 @@ export class AuthController {
     @Req() request: AuthenticatedRequest,
   ) {
     return this.auth.partnerLogin(body, readRequestMeta(request));
+  }
+
+  @Post('merchant/login')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Merchant staff login: password + mandatory TOTP (branch-scoped roles)' })
+  merchantLogin(
+    @Body(new ZodValidationPipe(merchantLoginSchema)) body: MerchantLoginBody,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.auth.merchantLogin(body, readRequestMeta(request));
   }
 
   @Post('logout')

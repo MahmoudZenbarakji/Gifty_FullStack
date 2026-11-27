@@ -435,3 +435,44 @@ a.gifty-list-item:hover {
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
+
+.gifty-receipt {
+  max-width: 420px;
+  margin-inline: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.gifty-receipt-rule {
+  border: 0;
+  border-top: 1px dashed var(--gifty-border);
+  margin: 0.75rem 0;
+}
+
+@media print {
+  .gifty-header,
+  .gifty-footer,
+  .gifty-hero,
+  .gifty-no-print {
+    display: none !important;
+  }
+
+  html,
+  body,
+  .gifty-shell {
+    background: #fff !important;
+  }
+
+  .gifty-main {
+    padding: 0 !important;
+  }
+
+  .gifty-card {
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+
+  .gifty-receipt {
+    max-width: 80mm;
+    color: #000;
+  }
+}

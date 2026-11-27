@@ -14,12 +14,14 @@ import {
 } from '@gifty/domain';
 import type {
   OtpRequestResultDto,
+  MerchantLoginBody,
   PartnerLoginBody,
   RequestOtpBody,
   SessionDto,
+  SessionUserDto,
   VerifyOtpBody,
 } from '@gifty/contracts';
-import { otpChallenges, userRoles, users, type DatabaseHandle } from '@gifty/db';
+import { merchantBranches, merchants, otpChallenges, userRoles, users, type DatabaseHandle } from '@gifty/db';
 import { AuditService, anonymousActor } from '../common/audit.service';
 import { ApiException } from '../common/errors';
 import { RateLimiter } from '../common/rate-limiter';
@@ -177,11 +179,29 @@ export class AuthService {
     };
   }
 
-  async partnerLogin(body: PartnerLoginBody, meta: RequestMeta): Promise<SessionDto> {
+  partnerLogin(body: PartnerLoginBody, meta: RequestMeta): Promise<SessionDto> {
+    return this.staffLogin('partner_staff', body, meta);
+  }
+
+  merchantLogin(body: MerchantLoginBody, meta: RequestMeta): Promise<SessionDto> {
+    return this.staffLogin('merchant_staff', body, meta);
+  }
+
+  /**
+   * Password + mandatory TOTP login shared by the partner and merchant portals. The realm is part
+   * of every lookup, lockout key and audit action, so a staff account can never sign in to (or be
+   * locked out of) the other portal. Tenant scope comes from the user's role grant only.
+   */
+  private async staffLogin(
+    realm: 'partner_staff' | 'merchant_staff',
+    body: PartnerLoginBody,
+    meta: RequestMeta,
+  ): Promise<SessionDto> {
+    const prefix = realm === 'partner_staff' ? 'partner' : 'merchant';
     const email = body.email.trim().toLowerCase();
-    const failureKey = `partner-login-fail:${email}`;
+    const failureKey = `${prefix}-login-fail:${email}`;
     if (meta.ipAddress) {
-      await this.limiter.hit({ key: `partner-login:ip:${meta.ipAddress}`, limit: 40, windowSeconds: 900 });
+      await this.limiter.hit({ key: `${prefix}-login:ip:${meta.ipAddress}`, limit: 40, windowSeconds: 900 });
     }
     if (await this.limiter.isBlocked(failureKey, PARTNER_LOGIN_MAX_FAILURES)) {
       throw new ApiException(
@@ -194,9 +214,9 @@ export class AuthService {
     const fail = async (reason: string, actorId: string): Promise<never> => {
       await this.limiter.record(failureKey, PARTNER_LOGIN_WINDOW_SECONDS);
       await this.audit.record({
-        action: 'partner.login',
+        action: `${prefix}.login`,
         outcome: 'failure',
-        actor: anonymousActor('partner_staff', actorId),
+        actor: anonymousActor(realm, actorId),
         meta,
         metadata: { reason },
       });
@@ -206,7 +226,7 @@ export class AuthService {
     const [user] = await this.database.db
       .select()
       .from(users)
-      .where(and(eq(users.realm, 'partner_staff'), eq(users.email, email)))
+      .where(and(eq(users.realm, realm), eq(users.email, email)))
       .limit(1);
 
     if (!user) {
@@ -232,34 +252,96 @@ export class AuthService {
     const [grant] = await this.database.db
       .select()
       .from(userRoles)
-      .where(and(eq(userRoles.userId, user.id), eq(userRoles.realm, 'partner_staff')))
+      .where(and(eq(userRoles.userId, user.id), eq(userRoles.realm, realm)))
       .limit(1);
-    if (!grant || !grant.partnerId) {
-      return fail('no_partner_grant', user.id);
+    if (!grant) {
+      return fail('no_grant', user.id);
     }
-    const needsShop = grant.role === 'partner_cashier' || grant.role === 'partner_shop_manager';
-    if (needsShop && !grant.shopId) {
-      return fail('no_shop_scope', user.id);
+
+    let scope: {
+      partnerId?: string;
+      shopId?: string;
+      merchantId?: string;
+      branchId?: string;
+      profile: Partial<SessionUserDto>;
+    };
+    if (realm === 'partner_staff') {
+      if (!grant.partnerId) {
+        return fail('no_partner_grant', user.id);
+      }
+      const needsShop = grant.role === 'partner_cashier' || grant.role === 'partner_shop_manager';
+      if (needsShop && !grant.shopId) {
+        return fail('no_shop_scope', user.id);
+      }
+      scope = {
+        partnerId: grant.partnerId,
+        shopId: grant.shopId ?? undefined,
+        profile: { partnerId: grant.partnerId, shopId: grant.shopId },
+      };
+    } else {
+      if (!grant.merchantId) {
+        return fail('no_merchant_grant', user.id);
+      }
+      const needsBranch = grant.role === 'merchant_cashier' || grant.role === 'merchant_branch_manager';
+      if (needsBranch && !grant.branchId) {
+        return fail('no_branch_scope', user.id);
+      }
+      const [merchant] = await this.database.db
+        .select()
+        .from(merchants)
+        .where(eq(merchants.id, grant.merchantId))
+        .limit(1);
+      if (!merchant || merchant.status !== 'active') {
+        return fail('merchant_not_active', user.id);
+      }
+      let branch: typeof merchantBranches.$inferSelect | undefined;
+      if (grant.branchId) {
+        [branch] = await this.database.db
+          .select()
+          .from(merchantBranches)
+          .where(and(eq(merchantBranches.id, grant.branchId), eq(merchantBranches.merchantId, merchant.id)))
+          .limit(1);
+        if (!branch || branch.status !== 'active') {
+          return fail('branch_not_active', user.id);
+        }
+      }
+      scope = {
+        merchantId: merchant.id,
+        branchId: branch?.id,
+        profile: {
+          merchantId: merchant.id,
+          branchId: branch?.id ?? null,
+          merchantNameAr: merchant.displayNameAr,
+          merchantNameEn: merchant.displayNameEn,
+          branchNameAr: branch?.nameAr ?? null,
+          branchNameEn: branch?.nameEn ?? null,
+        },
+      };
     }
 
     await this.limiter.reset(failureKey);
     const session = await this.sessions.create({
       userId: user.id,
-      realm: 'partner_staff',
+      realm,
       totpVerified: true,
-      ttlHours: this.config.env.PARTNER_SESSION_TTL_HOURS,
+      ttlHours:
+        realm === 'partner_staff'
+          ? this.config.env.PARTNER_SESSION_TTL_HOURS
+          : this.config.env.MERCHANT_SESSION_TTL_HOURS,
       ipAddress: meta.ipAddress,
       userAgent: meta.userAgent,
     });
     await this.audit.record({
-      action: 'partner.login',
+      action: `${prefix}.login`,
       outcome: 'success',
       actor: {
         actorId: user.id,
-        realm: 'partner_staff',
+        realm,
         role: grant.role,
-        partnerId: grant.partnerId,
-        shopId: grant.shopId ?? undefined,
+        partnerId: scope.partnerId,
+        shopId: scope.shopId,
+        merchantId: scope.merchantId,
+        branchId: scope.branchId,
       },
       meta,
     });
@@ -269,11 +351,10 @@ export class AuthService {
       expiresAt: session.expiresAt.toISOString(),
       user: {
         id: user.id,
-        realm: 'partner_staff',
+        realm,
         role: grant.role,
         displayName: user.displayName,
-        partnerId: grant.partnerId,
-        shopId: grant.shopId,
+        ...scope.profile,
       },
     };
   }

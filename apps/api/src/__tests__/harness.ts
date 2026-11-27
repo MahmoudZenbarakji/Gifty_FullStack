@@ -1,11 +1,29 @@
 import { randomBytes, randomUUID } from 'node:crypto';
+import { eq } from 'drizzle-orm';
 import Redis from 'ioredis';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
-import { partnerShops, partners, userRoles, users } from '@gifty/db';
+import {
+  giftCardProducts,
+  giftCards,
+  merchantBranches,
+  merchants,
+  orders,
+  partnerShops,
+  partners,
+  postLedgerTransaction,
+  ensureLedgerAccount,
+  userRoles,
+  users,
+} from '@gifty/db';
 import { createTestDatabase, type TestDatabase } from '@gifty/db/testing';
 import {
+  cardCodeLastFour,
+  encryptCardCode,
   encryptString,
+  generateCardCode,
+  generateOrderNumber,
   generateTotpSecret,
+  hashCardCode,
   hashPassword,
   parseHexKey,
   totpCode,
@@ -41,6 +59,25 @@ export interface Harness {
   }): Promise<{ email: string; password: string; totpSecret: string; userId: string }>;
   createPartner(input: { dailyLimitMinor: bigint; totalLimitMinor: bigint }): Promise<{ partnerId: string; shopId: string }>;
   staffToken(input?: { partnerId: string; shopId: string | null }): Promise<string>;
+  merchantLogin(email: string, password: string, totpSecret: string): Promise<ApiResponse>;
+  createMerchantStaff(input: {
+    merchantId: string;
+    branchId: string | null;
+    role?: 'merchant_cashier' | 'merchant_branch_manager' | 'merchant_admin';
+  }): Promise<{ email: string; password: string; totpSecret: string; userId: string }>;
+  merchantToken(input?: {
+    merchantId: string;
+    branchId: string | null;
+    role?: 'merchant_cashier' | 'merchant_branch_manager' | 'merchant_admin';
+  }): Promise<string>;
+  createMerchant(): Promise<{ merchantId: string; branchId: string; productId: string }>;
+  issueCard(input: {
+    merchantId?: string;
+    productId?: string;
+    amountMinor?: bigint;
+    ownerId?: string;
+    expiresAt?: Date;
+  }): Promise<{ cardId: string; code: string; ownerId: string }>;
   stop(): Promise<void>;
 }
 
@@ -85,6 +122,7 @@ export async function startHarness(): Promise<Harness> {
     db: db.db,
     totpEncryptionKey: config.secrets.totpEncryptionKey,
     appEnv: config.env.APP_ENV,
+    cardSecrets: { pepper: config.secrets.cardCodePepper, keyring: config.secrets.cardCodeKeyring },
   });
 
   const api: Harness['api'] = async (method, url, options = {}) => {
@@ -175,6 +213,133 @@ export async function startHarness(): Promise<Harness> {
         throw new Error(`partner login failed: ${login.status} ${JSON.stringify(login.body)}`);
       }
       return login.body.token;
+    },
+    merchantLogin(email, password, totpSecret) {
+      return api('POST', '/auth/merchant/login', { body: { email, password, totpCode: totpCode(totpSecret) } });
+    },
+    async createMerchantStaff({ merchantId, branchId, role = 'merchant_cashier' }) {
+      const email = `staff-${randomBytes(5).toString('hex')}@merchant.gifty.test`;
+      const password = `Pw-${randomBytes(9).toString('hex')}`;
+      const totpSecret = generateTotpSecret();
+      const [user] = await db.db
+        .insert(users)
+        .values({
+          realm: 'merchant_staff',
+          email,
+          displayName: 'Merchant Staff',
+          passwordHash: await hashPassword(password),
+          totpEnabled: true,
+          totpSecretEncrypted: encryptString(keyBytes, 1, totpSecret),
+        })
+        .returning();
+      if (!user) throw new Error('merchant staff insert failed');
+      await db.db.insert(userRoles).values({ userId: user.id, realm: 'merchant_staff', role, merchantId, branchId });
+      return { email, password, totpSecret, userId: user.id };
+    },
+    async merchantToken(input) {
+      const scope = input ?? { merchantId: seed.merchantId, branchId: seed.branchId };
+      const staff = await harness.createMerchantStaff(scope);
+      const login = await harness.merchantLogin(staff.email, staff.password, staff.totpSecret);
+      if (login.status !== 200 && login.status !== 201) {
+        throw new Error(`merchant login failed: ${login.status} ${JSON.stringify(login.body)}`);
+      }
+      return login.body.token;
+    },
+    async createMerchant() {
+      const slug = `merchant-${randomBytes(4).toString('hex')}`;
+      const [merchant] = await db.db
+        .insert(merchants)
+        .values({ slug, legalName: slug, displayNameAr: slug, displayNameEn: slug })
+        .returning();
+      if (!merchant) throw new Error('merchant insert failed');
+      const [branch] = await db.db
+        .insert(merchantBranches)
+        .values({ merchantId: merchant.id, code: 'B1', nameAr: 'b', nameEn: 'b', city: 'Damascus' })
+        .returning();
+      const [product] = await db.db
+        .insert(giftCardProducts)
+        .values({
+          merchantId: merchant.id,
+          nameAr: slug,
+          nameEn: slug,
+          currencyCode: 'SYP',
+          minAmountMinor: 1_000_000n,
+          maxAmountMinor: 100_000_000n,
+        })
+        .returning();
+      if (!branch || !product) throw new Error('merchant fixtures insert failed');
+      return { merchantId: merchant.id, branchId: branch.id, productId: product.id };
+    },
+    async issueCard({ merchantId = seed.merchantId, productId, amountMinor = 10_000_000n, ownerId, expiresAt }) {
+      const owner = ownerId ?? seed.customerId;
+      const [product] = productId
+        ? await db.db.select().from(giftCardProducts).where(eq(giftCardProducts.id, productId))
+        : await db.db.select().from(giftCardProducts).where(eq(giftCardProducts.merchantId, merchantId)).limit(1);
+      if (!product) throw new Error('no product for card issuance');
+      const code = generateCardCode();
+      const issuedAt = new Date();
+      const [order] = await db.db
+        .insert(orders)
+        .values({
+          orderNumber: generateOrderNumber(),
+          customerId: owner,
+          productId: product.id,
+          merchantId,
+          amountMinor,
+          currencyCode: 'SYP',
+          status: 'paid',
+          paymentMethod: 'partner_cash',
+          paidAt: issuedAt,
+        })
+        .returning();
+      if (!order) throw new Error('order insert failed');
+      const { encrypted, keyVersion } = encryptCardCode(config.secrets.cardCodeKeyring, code);
+      const [card] = await db.db
+        .insert(giftCards)
+        .values({
+          orderId: order.id,
+          ownerCustomerId: owner,
+          merchantId,
+          productId: product.id,
+          codeHash: hashCardCode(config.secrets.cardCodePepper, code),
+          codeEncrypted: encrypted,
+          codeKeyVersion: keyVersion,
+          codeLast4: cardCodeLastFour(code),
+          faceValueMinor: amountMinor,
+          balanceMinor: amountMinor,
+          currencyCode: 'SYP',
+          issuedAt,
+          expiresAt: expiresAt ?? new Date(issuedAt.getTime() + 365 * 86_400_000),
+        })
+        .returning();
+      if (!card) throw new Error('card insert failed');
+      const clearing = await ensureLedgerAccount(db.db, {
+        code: 'PSP_CLEARING:SYP',
+        name: 'Online payment clearing (stub PSP)',
+        accountType: 'asset',
+        currencyCode: 'SYP',
+      });
+      const liability = await ensureLedgerAccount(db.db, {
+        code: `GIFT_CARD_LIABILITY:${merchantId}:SYP`,
+        name: 'Outstanding gift-card balances',
+        accountType: 'liability',
+        currencyCode: 'SYP',
+        merchantId,
+      });
+      await postLedgerTransaction(db.db, {
+        txType: 'card_issue',
+        referenceType: 'gift_card',
+        referenceId: card.id,
+        currencyCode: 'SYP',
+        description: 'Test card issuance',
+        createdByActorId: 'test',
+        createdByRealm: 'company_admin',
+        lines: [
+          { accountId: clearing, direction: 'debit', amountMinor, currencyCode: 'SYP' },
+          { accountId: liability, direction: 'credit', amountMinor, currencyCode: 'SYP' },
+        ],
+      });
+      return { cardId: card.id, code, ownerId: owner };
     },
     async stop() {
       await app.close();

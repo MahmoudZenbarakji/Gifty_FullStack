@@ -89,6 +89,10 @@ export interface CardHistoryItemDto {
   readonly amountMinor: string;
   readonly balanceAfterMinor: string;
   readonly occurredAt: string;
+  /** Present for deductions: where and under which receipt the card was used. */
+  readonly branchNameAr?: string | null;
+  readonly branchNameEn?: string | null;
+  readonly receiptNumber?: string | null;
 }
 
 export interface CardDetailDto extends CardSummaryDto {
@@ -103,11 +107,17 @@ export interface RevealedCodeDto {
 
 export interface SessionUserDto {
   readonly id: string;
-  readonly realm: 'customer' | 'partner_staff';
+  readonly realm: 'customer' | 'partner_staff' | 'merchant_staff';
   readonly role: string;
   readonly displayName: string | null;
   readonly shopId?: string | null;
   readonly partnerId?: string | null;
+  readonly merchantId?: string | null;
+  readonly branchId?: string | null;
+  readonly merchantNameAr?: string | null;
+  readonly merchantNameEn?: string | null;
+  readonly branchNameAr?: string | null;
+  readonly branchNameEn?: string | null;
 }
 
 export interface SessionDto {
@@ -183,4 +193,56 @@ export const CUSTOMER_EVENTS_CHANNEL_PREFIX = 'gifty:events:customer:';
 
 export function customerEventsChannel(customerId: string): string {
   return `${CUSTOMER_EVENTS_CHANNEL_PREFIX}${customerId}`;
+}
+
+export type MerchantLookupState = 'valid' | 'expired' | 'fully_used' | 'blocked' | 'invalid';
+
+/** `invalid` covers unknown codes AND cards of other merchants, so a code can never be probed across tenants. */
+export interface MerchantCardLookupDto {
+  readonly state: MerchantLookupState;
+  readonly cardId?: string;
+  readonly maskedCode?: string;
+  readonly status?: GiftCardStatus;
+  readonly balanceMinor?: string;
+  readonly faceValueMinor?: string;
+  readonly currencyCode?: string;
+  readonly issuedAt?: string;
+  readonly expiresAt?: string;
+  readonly merchantNameAr?: string;
+  readonly merchantNameEn?: string;
+  readonly canDeduct?: boolean;
+}
+
+export interface DeductionReceiptDto {
+  readonly deductionId: string;
+  readonly receiptNumber: string;
+  readonly cardId: string;
+  readonly maskedCode: string;
+  readonly amountMinor: string;
+  readonly balanceBeforeMinor: string;
+  readonly balanceAfterMinor: string;
+  readonly currencyCode: string;
+  readonly spentAt: string;
+  readonly reference: string | null;
+  readonly merchantNameAr: string;
+  readonly merchantNameEn: string;
+  readonly branchId: string;
+  readonly branchNameAr: string;
+  readonly branchNameEn: string;
+  readonly cashierName: string | null;
+  readonly cardStatus: GiftCardStatus;
+}
+
+export interface DeductionListDto {
+  readonly items: readonly DeductionReceiptDto[];
+  readonly todayTotalMinor: string;
+  readonly currencyCode: string;
+}
+
+export interface MerchantBranchDto {
+  readonly id: string;
+  readonly code: string;
+  readonly nameAr: string;
+  readonly nameEn: string;
+  readonly city: string;
 }
