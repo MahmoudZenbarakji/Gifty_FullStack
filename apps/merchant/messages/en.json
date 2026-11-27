@@ -7,7 +7,8 @@
   "nav": {
     "deduct": "Deduct",
     "transactions": "Transactions",
-    "logout": "Sign out"
+    "logout": "Sign out",
+    "reports": "Reports"
   },
   "login": {
     "title": "Merchant sign in",
@@ -97,5 +98,65 @@
     "footer": "Thank you. Keep this receipt.",
     "print": "Print",
     "download": "Download"
+  },
+  "reports": {
+    "title": "Reports",
+    "subtitle": "Spend at your branches, reversals and payouts from GIFTY.",
+    "from": "From",
+    "to": "To (inclusive)",
+    "apply": "Apply",
+    "summary": "Summary",
+    "noAccess": "Your role cannot view reports. Ask a merchant admin.",
+    "unavailable": "Reports are unavailable right now.",
+    "receiptCount": "Receipts",
+    "deductionVolume": "Card spend",
+    "averageReceipt": "Average receipt",
+    "reversed": "Reversed by GIFTY support",
+    "netVolume": "Net spend",
+    "commission": "GIFTY commission ({rate})",
+    "payout": "Net payout from GIFTY",
+    "progress": {
+      "title": "Payout progress",
+      "unsettled": "Not yet settled",
+      "pending": "In an open settlement",
+      "settled": "Paid out",
+      "hint": "Reversed receipts are excluded. Settlements are approved by two GIFTY administrators."
+    },
+    "byBranch": "By branch",
+    "branch": "Branch",
+    "byStaff": "By cashier (top 50)",
+    "cashier": "Cashier",
+    "byDay": "By day (Damascus time)",
+    "day": "Day",
+    "receipts": "Receipts",
+    "exportCsv": "Download CSV",
+    "truncated": "Too many rows: showing the first 5000. Narrow the period.",
+    "empty": "No receipts in this period.",
+    "receipt": "Receipt",
+    "time": "Time",
+    "card": "Card",
+    "amount": "Amount",
+    "status": "Status",
+    "settlement": "Settlement",
+    "previewNote": "Showing the latest {count}. Download the CSV for all rows.",
+    "rowStatus": {
+      "completed": "Completed",
+      "reversed": "Reversed"
+    },
+    "settlementStatus": {
+      "proposed": "Proposed",
+      "approved": "Approved",
+      "settled": "Paid",
+      "rejected": "Rejected",
+      "cancelled": "Cancelled"
+    },
+    "settlements": "Payouts from GIFTY",
+    "noSettlements": "No approved settlements yet.",
+    "settlementNumber": "Number",
+    "periodCol": "Period",
+    "gross": "Spend",
+    "commissionCol": "Commission",
+    "net": "Net payout",
+    "reference": "Payment reference"
   }
 }

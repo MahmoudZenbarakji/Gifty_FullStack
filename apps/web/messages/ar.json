@@ -87,12 +87,15 @@
       "pending_payment": "بانتظار الدفع",
       "paid": "مدفوع",
       "cancelled": "ملغى",
-      "expired": "منتهي"
+      "expired": "منتهي",
+      "voided": "ملغاة"
     },
     "errors": {
       "generic": "حدث خطأ ما. حاول مرة أخرى.",
       "ORDER_NOT_PAYABLE": "لم يعد بالإمكان دفع هذا الطلب."
-    }
+    },
+    "voidedTitle": "تم إلغاء هذا الطلب.",
+    "voidedBody": "ألغى دعم GIFTY عملية الدفع ولم يعد بالإمكان استخدام البطاقة."
   },
   "cards": {
     "title": "بطاقاتي",

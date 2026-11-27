@@ -87,7 +87,8 @@
     "pending_payment": "Awaiting payment",
     "paid": "Paid",
     "cancelled": "Cancelled",
-    "expired": "Expired"
+    "expired": "Expired",
+    "voided": "Voided"
   },
   "paymentMethods": {
     "bank_card": "Bank card (stub)",

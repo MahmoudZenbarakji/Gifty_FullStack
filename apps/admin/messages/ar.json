@@ -87,7 +87,8 @@
     "pending_payment": "بانتظار الدفع",
     "paid": "مدفوع",
     "cancelled": "ملغى",
-    "expired": "منتهي"
+    "expired": "منتهي",
+    "voided": "ملغاة"
   },
   "paymentMethods": {
     "bank_card": "بطاقة مصرفية (تجريبي)",

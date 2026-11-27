@@ -2,6 +2,7 @@ import { SurfaceShell } from '@gifty/ui';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import { Link } from '@/i18n/navigation';
+import { getSession } from '@/lib/server';
 import { LogoutButton } from './LogoutButton';
 
 export async function AppFrame({
@@ -21,6 +22,8 @@ export async function AppFrame({
 }) {
   const t = await getTranslations();
   const nextLocale = locale === 'ar' ? 'en' : 'ar';
+  const session = signedIn ? await getSession() : null;
+  const canReport = session !== null && session.role !== 'merchant_cashier';
 
   return (
     <SurfaceShell
@@ -38,6 +41,7 @@ export async function AppFrame({
           <>
             <Link className="gifty-locale-link" href="/">{t('nav.deduct')}</Link>
             <Link className="gifty-locale-link" href="/transactions">{t('nav.transactions')}</Link>
+            {canReport ? <Link className="gifty-locale-link" href="/reports">{t('nav.reports')}</Link> : null}
             <LogoutButton />
           </>
         ) : null

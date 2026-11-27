@@ -122,6 +122,12 @@ export function OrderView({ initial, locale }: { initial: OrderDto; locale: stri
         </section>
       ) : null}
 
+      {order.status === 'voided' ? (
+        <p className="gifty-alert gifty-alert--error" role="status" data-testid="order-voided">
+          <strong>{t('voidedTitle')}</strong> {t('voidedBody')}
+        </p>
+      ) : null}
+
       {order.status === 'expired' || order.status === 'cancelled' ? (
         <p className="gifty-alert gifty-alert--error" role="status">
           <strong>{t('expiredTitle')}</strong> {t('expiredBody')}
