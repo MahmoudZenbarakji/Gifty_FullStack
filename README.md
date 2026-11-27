@@ -1,4 +1,4 @@
-# Project GIFTY — Full-Stack Monorepo (Phase 1 + Phase 2)
+# Project GIFTY — Full-Stack Monorepo (Phase 1 + Phase 2 + Phase 3)
 
 Financial-grade gift card platform built for the **Syria launch market** with four isolated web surfaces, a modular-monolith API, BullMQ background workers, and a PostgreSQL 16 append-only double-entry ledger.
 
@@ -82,6 +82,12 @@ Financial-grade gift card platform built for the **Syria launch market** with fo
 1. Open `http://localhost:3000/ar`, sign in with `+963911111111` (the dev OTP is shown on screen), pick a gift card and choose **pay at a partner shop** — you get a payment code and QR.
 2. Open `http://localhost:3002/ar`, sign in with the seeded cashier (email, password, TOTP from the seed output), look up the code and press **Redeem**.
 3. The customer page flips to *Paid* immediately (SSE, polling fallback) and the card appears under **My cards** (balance, history, reveal code).
+
+### Try the Phase 3 merchant deduct
+
+1. Open `http://localhost:3001/ar` and sign in as `cashier@demo-cafe.gifty.test` (password and TOTP secret are printed by `pnpm db:seed`).
+2. Enter the seeded card code `DEMK-2222-3333-4444`, look it up, enter an amount up to the balance and press **Deduct** once.
+3. Open the receipt (print or download), then check **My cards** for the demo customer: the balance and history are updated.
 
 `pnpm dev` starts the API, worker and all web apps; the worker is required for live updates and notifications.
 

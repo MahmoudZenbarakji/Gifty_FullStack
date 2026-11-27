@@ -28,3 +28,24 @@ export function formatMinorAmount(
   }
   return `${negative ? '-' : ''}${text} ${currencyCode}`;
 }
+
+/**
+ * Parses a user-typed major-unit amount ("1500", "1,500.50", Arabic digits allowed) into integer
+ * minor units as a string, using string math only. Returns null for anything that is not a
+ * positive amount with at most `minorDigits` decimals.
+ */
+export function parseMajorToMinor(input: string, minorDigits = 2): string | null {
+  const normalized = input
+    .trim()
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[\u06f0-\u06f9]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+    .replace(/[\u066c,\s]/g, '')
+    .replace(/\u066b/g, '.');
+  const match = /^(\d{1,13})(?:\.(\d+))?$/.exec(normalized);
+  if (!match) return null;
+  const whole = match[1] ?? '';
+  const fraction = match[2] ?? '';
+  if (fraction.length > minorDigits) return null;
+  const minor = BigInt(whole) * 10n ** BigInt(minorDigits) + BigInt(fraction.padEnd(minorDigits, '0') || '0');
+  return minor > 0n ? minor.toString() : null;
+}

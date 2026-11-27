@@ -43,3 +43,6 @@ test-results
 tmp
 .DS_Store
 Thumbs.db
+
+# Local Redis dump
+dump.rdb

@@ -16,7 +16,9 @@ export interface AuditEntry {
 }
 
 export function anonymousActor(realm: AuthRealm, label: string): AuditEntry['actor'] {
-  return { actorId: label, realm, role: realm === 'partner_staff' ? 'partner_cashier' : 'customer' };
+  const role =
+    realm === 'partner_staff' ? 'partner_cashier' : realm === 'merchant_staff' ? 'merchant_cashier' : 'customer';
+  return { actorId: label, realm, role };
 }
 
 @Injectable()

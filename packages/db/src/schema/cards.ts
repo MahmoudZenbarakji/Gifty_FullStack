@@ -8,6 +8,7 @@ import {
   pgTable,
   text,
   timestamp,
+  unique,
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
@@ -58,6 +59,11 @@ export const giftCards = pgTable(
       sql`${table.balanceMinor} >= 0 AND ${table.balanceMinor} <= ${table.faceValueMinor}`,
     ),
     index('idx_gift_cards_owner').on(table.ownerCustomerId, table.issuedAt),
+    check(
+      'chk_gift_cards_fully_used_zero',
+      sql`${table.status} <> 'fully_used' OR ${table.balanceMinor} = 0`,
+    ),
+    unique('uq_gift_cards_id_merchant').on(table.id, table.merchantId),
     index('idx_gift_cards_merchant').on(table.merchantId),
   ],
 );

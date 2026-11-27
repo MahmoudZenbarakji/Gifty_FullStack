@@ -9,4 +9,5 @@ export * from './tenants';
 export * from './cards';
 export * from './catalog';
 export * from './commerce';
+export * from './deductions';
 export * from './otp';

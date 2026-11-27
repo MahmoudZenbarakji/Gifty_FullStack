@@ -60,3 +60,18 @@ export const lookupPaymentCodeSchema = z.object({
   code: z.string().min(4).max(32),
 });
 export type LookupPaymentCodeBody = z.infer<typeof lookupPaymentCodeSchema>;
+
+export const merchantLoginSchema = partnerLoginSchema;
+export type MerchantLoginBody = PartnerLoginBody;
+
+export const lookupCardSchema = z.object({
+  code: z.string().trim().min(8).max(48),
+});
+export type LookupCardBody = z.infer<typeof lookupCardSchema>;
+
+export const deductCardSchema = z.object({
+  amountMinor: minorUnitsString,
+  reference: z.string().trim().min(1).max(120).optional(),
+  branchId: z.string().uuid().optional(),
+});
+export type DeductCardBody = z.infer<typeof deductCardSchema>;

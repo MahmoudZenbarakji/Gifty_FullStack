@@ -1,5 +1,5 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import { and, asc, desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, like } from 'drizzle-orm';
 import type { ActorContext } from '@gifty/config';
 import type {
   CardDetailDto,
@@ -8,10 +8,12 @@ import type {
   RevealedCodeDto,
 } from '@gifty/contracts';
 import {
+  cardDeductions,
   giftCards,
   ledgerAccounts,
   ledgerEntries,
   ledgerTransactions,
+  merchantBranches,
   merchants,
   type DatabaseHandle,
 } from '@gifty/db';
@@ -69,15 +71,20 @@ export class CardsService {
         createdAt: ledgerTransactions.createdAt,
         direction: ledgerEntries.direction,
         amount: ledgerEntries.amountMinor,
+        receiptNumber: cardDeductions.receiptNumber,
+        branchNameAr: merchantBranches.nameAr,
+        branchNameEn: merchantBranches.nameEn,
       })
       .from(ledgerTransactions)
       .innerJoin(ledgerEntries, eq(ledgerEntries.transactionId, ledgerTransactions.id))
       .innerJoin(ledgerAccounts, eq(ledgerAccounts.id, ledgerEntries.accountId))
+      .leftJoin(cardDeductions, eq(cardDeductions.ledgerTransactionId, ledgerTransactions.id))
+      .leftJoin(merchantBranches, eq(merchantBranches.id, cardDeductions.branchId))
       .where(
         and(
           eq(ledgerTransactions.referenceType, 'gift_card'),
           eq(ledgerTransactions.referenceId, cardId),
-          eq(ledgerAccounts.accountType, 'liability'),
+          like(ledgerAccounts.code, 'GIFT_CARD_LIABILITY:%'),
           eq(ledgerAccounts.merchantId, merchantId),
         ),
       )
@@ -94,6 +101,13 @@ export class CardsService {
         amountMinor: row.amount.toString(),
         balanceAfterMinor: balance.toString(),
         occurredAt: row.createdAt.toISOString(),
+        ...(type === 'deduction'
+          ? {
+              branchNameAr: row.branchNameAr,
+              branchNameEn: row.branchNameEn,
+              receiptNumber: row.receiptNumber,
+            }
+          : {}),
       };
     });
   }

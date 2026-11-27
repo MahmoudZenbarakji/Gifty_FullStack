@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   createGiftyApiClient,
   createOrderSchema,
+  deductCardSchema,
   formatMinorAmount,
   GiftyApiError,
+  parseMajorToMinor,
   verifyOtpSchema,
 } from '../index';
 
@@ -46,5 +48,22 @@ describe('@gifty/contracts', () => {
     expect(calls[0]?.headers.authorization).toBe('Bearer t0k');
     expect(calls[0]?.headers['idempotency-key']).toBe('key-12345678');
     expect(new GiftyApiError(500, null).message).toContain('500');
+  });
+
+  it('parses typed amounts to minor units with string math only', () => {
+    expect(parseMajorToMinor('1500')).toBe('150000');
+    expect(parseMajorToMinor('1,500.5')).toBe('150050');
+    expect(parseMajorToMinor('٢٥٠٫٧٥')).toBe('25075');
+    expect(parseMajorToMinor('0')).toBeNull();
+    expect(parseMajorToMinor('1.234')).toBeNull();
+    expect(parseMajorToMinor('-5')).toBeNull();
+    expect(parseMajorToMinor('abc')).toBeNull();
+  });
+
+  it('validates deduct bodies as positive integer minor units', () => {
+    expect(deductCardSchema.safeParse({ amountMinor: '250000' }).success).toBe(true);
+    expect(deductCardSchema.safeParse({ amountMinor: '0' }).success).toBe(false);
+    expect(deductCardSchema.safeParse({ amountMinor: '-1' }).success).toBe(false);
+    expect(deductCardSchema.safeParse({ amountMinor: '1.5' }).success).toBe(false);
   });
 });

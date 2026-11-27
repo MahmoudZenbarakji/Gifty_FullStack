@@ -1,52 +1,35 @@
-import { KeyValueList, SurfaceCard, SurfaceShell } from '@gifty/ui';
-import { getTranslations } from 'next-intl/server';
+import { SurfaceCard } from '@gifty/ui';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { AppFrame } from '@/components/AppFrame';
+import { DeductPanel } from '@/components/DeductPanel';
+import { LoginForm } from '@/components/LoginForm';
+import { getSession } from '@/lib/server';
 
-export default async function MerchantHomePage({
-  params,
-}: {
-  params: Promise<{ locale: string }>;
-}) {
+export const dynamic = 'force-dynamic';
+
+export default async function MerchantHomePage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
-  const t = await getTranslations();
-  const nextLocale = locale === 'ar' ? 'en' : 'ar';
+  setRequestLocale(locale);
+  const session = await getSession();
+  const login = await getTranslations('login');
+  const deduct = await getTranslations('deduct');
+  const pick = (ar?: string | null, en?: string | null) => (locale === 'ar' ? ar : en) ?? '';
 
-  return (
-    <SurfaceShell
-      brandLabel={t('brand')}
-      surfaceBadge={t('surfaceBadge')}
-      surfaceTone="info"
-      switchLocaleHref={`/${nextLocale}`}
-      switchLocaleLabel={t('switchLocale')}
-      title={t('title')}
-      subtitle={t('subtitle')}
-      footerNote={t('footer')}
-    >
-      <SurfaceCard
-        title={t('cards.deductTitle')}
-        badge={{ label: t('cards.deductBadge'), tone: 'restricted' }}
-      >
-        <p>{t('cards.deductBody')}</p>
+  return session ? (
+    <AppFrame locale={locale} signedIn title={deduct('title')} subtitle={deduct('subtitle')}>
+      <SurfaceCard title={deduct('lookup')}>
+        <p className="gifty-muted" data-testid="staff-scope">
+          {session.displayName} · {pick(session.merchantNameAr, session.merchantNameEn)}
+          {session.branchId ? ` · ${pick(session.branchNameAr, session.branchNameEn)}` : ` · ${deduct('allBranches')}`}
+        </p>
+        <DeductPanel locale={locale} fixedBranchId={session.branchId ?? null} />
       </SurfaceCard>
-
-      <SurfaceCard
-        title={t('cards.rolesTitle')}
-        badge={{ label: t('cards.rolesBadge'), tone: 'info' }}
-      >
-        <p>{t('cards.rolesBody')}</p>
+    </AppFrame>
+  ) : (
+    <AppFrame locale={locale} signedIn={false} title={login('title')} subtitle={login('subtitle')}>
+      <SurfaceCard title={login('submit')}>
+        <LoginForm />
       </SurfaceCard>
-
-      <SurfaceCard
-        title={t('cards.runtimeTitle')}
-        badge={{ label: t('cards.runtimeBadge'), tone: 'ok' }}
-      >
-        <KeyValueList
-          items={[
-            { label: t('cards.realmLabel'), value: t('cards.realmValue') },
-            { label: t('cards.totpLabel'), value: t('cards.totpValue') },
-            { label: t('cards.idempotencyLabel'), value: t('cards.idempotencyValue') },
-          ]}
-        />
-      </SurfaceCard>
-    </SurfaceShell>
+    </AppFrame>
   );
 }
