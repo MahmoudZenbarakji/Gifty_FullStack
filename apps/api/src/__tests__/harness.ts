@@ -110,7 +110,7 @@ function testRedisUrl(): string {
   return url.toString();
 }
 
-export async function startHarness(): Promise<Harness> {
+export async function startHarness(envOverrides: Record<string, string> = {}): Promise<Harness> {
   const db = await createTestDatabase();
   const redisUrl = testRedisUrl();
   const redis = new Redis(redisUrl);
@@ -124,6 +124,11 @@ export async function startHarness(): Promise<Harness> {
     AUTH_STUB_MODE: 'false',
     OTP_EXPOSE_DEV_CODE: 'true',
     ENABLE_SWAGGER: 'false',
+    SMS_PROVIDER: 'stub',
+    SMS_OTP_RESEND_COOLDOWN_SECONDS: '0',
+    SMS_OTP_GLOBAL_HOURLY_LIMIT: '0',
+    SMS_OTP_DAILY_LIMIT_PER_DESTINATION: '0',
+    ...envOverrides,
   });
   const config = loadAppConfig(process.env);
   const app = await createApp(config, { quietLogs: true });

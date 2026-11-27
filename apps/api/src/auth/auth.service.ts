@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import { and, desc, eq, gt, isNull, sql } from 'drizzle-orm';
 import {
   burnPasswordCheck,
@@ -23,13 +23,14 @@ import type {
   VerifyOtpBody,
 } from '@gifty/contracts';
 import { merchantBranches, merchants, otpChallenges, userRoles, users, type DatabaseHandle } from '@gifty/db';
+import { SmsDeliveryError, type SmsProvider } from '@gifty/sms';
 import { AuditService, anonymousActor } from '../common/audit.service';
 import { ApiException } from '../common/errors';
 import { RateLimiter } from '../common/rate-limiter';
 import type { RequestMeta } from '../common/request-context';
 import { APP_CONFIG_TOKEN, type AppConfig } from '../config/app-config';
 import { DATABASE_TOKEN } from '../infra/infra.module';
-import { OTP_DELIVERY_TOKEN, type OtpDelivery } from '../notifications/otp-delivery';
+import { SMS_PROVIDER_TOKEN } from '../notifications/sms.module';
 import { SessionService } from './session.service';
 
 const PARTNER_LOGIN_MAX_FAILURES = 5;
@@ -37,10 +38,12 @@ const PARTNER_LOGIN_WINDOW_SECONDS = 900;
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     @Inject(DATABASE_TOKEN) private readonly database: DatabaseHandle,
     @Inject(APP_CONFIG_TOKEN) private readonly config: AppConfig,
-    @Inject(OTP_DELIVERY_TOKEN) private readonly otpDelivery: OtpDelivery,
+    @Inject(SMS_PROVIDER_TOKEN) private readonly sms: SmsProvider,
     private readonly sessions: SessionService,
     private readonly limiter: RateLimiter,
     private readonly audit: AuditService,
@@ -52,9 +55,32 @@ export class AuthService {
       throw new ApiException(HttpStatus.BAD_REQUEST, 'INVALID_DESTINATION', 'Invalid phone number or email');
     }
 
-    await this.limiter.hit({ key: `otp-req:dest:${destination}`, limit: 3, windowSeconds: 600 });
+    if (body.channel === 'email' && this.sms.mode === 'live') {
+      throw new ApiException(HttpStatus.BAD_REQUEST, 'CHANNEL_UNAVAILABLE', 'Sign-in by email is not available yet');
+    }
+
+    const limits = this.config.sms.limits;
     if (meta.ipAddress) {
       await this.limiter.hit({ key: `otp-req:ip:${meta.ipAddress}`, limit: 20, windowSeconds: 3600 });
+    }
+    await this.limiter.hit({ key: `otp-req:dest:${destination}`, limit: 3, windowSeconds: 600 });
+    if (limits.dailyPerDestination > 0) {
+      await this.limiter.hit({
+        key: `otp-req:dest-day:${destination}`,
+        limit: limits.dailyPerDestination,
+        windowSeconds: 86_400,
+      });
+    }
+    if (limits.globalHourly > 0) {
+      await this.limiter.hit({ key: 'otp-req:global', limit: limits.globalHourly, windowSeconds: 3600 });
+    }
+    const cooldownKey = `otp-cooldown:${destination}`;
+    if (limits.resendCooldownSeconds > 0 && !(await this.limiter.once(cooldownKey, limits.resendCooldownSeconds))) {
+      throw new ApiException(
+        HttpStatus.TOO_MANY_REQUESTS,
+        'OTP_COOLDOWN',
+        `A code was just sent. Wait ${limits.resendCooldownSeconds} seconds before requesting another.`,
+      );
     }
 
     const code = generateOtpCode();
@@ -70,11 +96,33 @@ export class AuthService {
       ipAddress: meta.ipAddress,
     });
 
-    await this.otpDelivery.deliver(body.channel, destination, code);
+    try {
+      await this.sms.sendOtp({
+        to: destination,
+        code,
+        ttlSeconds: ttl,
+        locale: body.locale ?? this.config.sms.defaultLocale,
+        reference: challengeId,
+      });
+    } catch (error) {
+      await this.database.db
+        .update(otpChallenges)
+        .set({ consumedAt: new Date() })
+        .where(eq(otpChallenges.id, challengeId));
+      await this.limiter.release(cooldownKey);
+      this.logger.warn(
+        `OTP delivery failed (${this.sms.name}${error instanceof SmsDeliveryError && error.status ? `, HTTP ${error.status}` : ''})`,
+      );
+      throw new ApiException(
+        HttpStatus.SERVICE_UNAVAILABLE,
+        'SMS_DELIVERY_FAILED',
+        'The verification code could not be sent. Try again shortly.',
+      );
+    }
 
     return {
       status: 'sent',
-      deliveryMode: this.otpDelivery.mode,
+      deliveryMode: this.sms.mode,
       expiresInSeconds: ttl,
       ...(this.config.exposeDevOtp ? { devCode: code } : {}),
     };

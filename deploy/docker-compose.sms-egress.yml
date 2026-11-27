@@ -1,0 +1,13 @@
+# Optional override, applied automatically by deploy/scripts/lib.sh when SMS_PROVIDER=http.
+#
+# The `backend` network is internal (no route to the internet). The API (customer OTP) and the worker
+# (customer notifications) need outbound HTTPS to the SMS gateway, so they - and ONLY they - also join
+# `egress`, a normal bridge network with no published ports and no other members.
+services:
+  api:
+    networks: [egress]
+  worker:
+    networks: [egress]
+
+networks:
+  egress: {}

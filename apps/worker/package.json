@@ -15,6 +15,7 @@
     "@gifty/config": "workspace:*",
     "@gifty/contracts": "workspace:*",
     "@gifty/db": "workspace:*",
+    "@gifty/sms": "workspace:*",
     "bullmq": "^5.53.2",
     "drizzle-orm": "^0.45.4",
     "ioredis": "^5.6.1",

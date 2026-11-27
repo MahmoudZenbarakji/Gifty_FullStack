@@ -33,6 +33,8 @@
       "INVALID_DESTINATION": "Enter a valid Syrian mobile number.",
       "INVALID_OTP": "That code is wrong or expired.",
       "OTP_LOCKED": "Too many wrong codes. Request a new one.",
+      "OTP_COOLDOWN": "Please wait a minute before requesting another code.",
+      "SMS_DELIVERY_FAILED": "We could not send the code. Please try again shortly.",
       "RATE_LIMITED": "Too many attempts. Please wait and try again.",
       "generic": "Something went wrong. Please try again."
     }

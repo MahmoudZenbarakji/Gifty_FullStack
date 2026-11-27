@@ -18,8 +18,19 @@ load_env() {
   set +a
 }
 
+SMS_EGRESS_FILE="$DEPLOY_DIR/docker-compose.sms-egress.yml"
+
+# True when the env file selects the real SMS gateway (api and worker then need outbound access).
+sms_egress_enabled() {
+  [ -f "$ENV_FILE" ] && grep -Eq '^SMS_PROVIDER=http[[:space:]]*$' "$ENV_FILE"
+}
+
 compose() {
-  docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" "$@"
+  local files=(-f "$COMPOSE_FILE")
+  if sms_egress_enabled; then
+    files+=(-f "$SMS_EGRESS_FILE")
+  fi
+  docker compose "${files[@]}" --env-file "$ENV_FILE" "$@"
 }
 
 require_cmd() {

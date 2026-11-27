@@ -1,5 +1,6 @@
 import { workerEnvSchema } from '@gifty/config';
 import { createDatabase } from '@gifty/db';
+import { createSmsProvider, loadSmsConfig } from '@gifty/sms';
 import { Queue, Worker } from 'bullmq';
 import IORedis from 'ioredis';
 import pino from 'pino';
@@ -57,6 +58,14 @@ async function main(): Promise<void> {
     redact: {
       paths: ['*.otp', '*.pin', '*.cardCode', '*.secret', '*.token', 'otp', 'pin', 'cardCode', 'secret', 'token', 'code', '*.code'],
       censor: '[REDACTED]',
+    },
+  });
+
+  const smsProvider = createSmsProvider(loadSmsConfig(process.env, { appEnv: env.APP_ENV }), {
+    logger: {
+      info: (obj, msg) => logger.info(obj, msg),
+      warn: (obj, msg) => logger.warn(obj, msg),
+      error: (obj, msg) => logger.error(obj, msg),
     },
   });
 
@@ -120,7 +129,7 @@ async function main(): Promise<void> {
     ),
     new Worker<NotificationJobPayload>(
       QUEUE_NAMES.NOTIFICATIONS,
-      (job) => processNotificationJob(job, logger),
+      (job) => processNotificationJob(job, logger, { sms: smsProvider, db: database.db }),
       { connection, concurrency: env.WORKER_CONCURRENCY },
     ),
     new Worker<ReconciliationJobPayload>(
@@ -142,6 +151,7 @@ async function main(): Promise<void> {
       queues: Object.values(QUEUE_NAMES),
       concurrency: env.WORKER_CONCURRENCY,
       appEnv: env.APP_ENV,
+      smsProvider: smsProvider.name,
     },
     'GIFTY BullMQ worker started',
   );

@@ -1,5 +1,6 @@
 import { apiEnvSchema, parseCsvList, type ApiEnv } from '@gifty/config';
 import type { CardCodeKeyring } from '@gifty/domain';
+import { loadSmsConfig, type SmsConfig } from '@gifty/sms';
 import { assertDeploymentConfig } from './deployment-guard';
 
 export interface AppSecrets {
@@ -16,8 +17,9 @@ export interface AppConfig {
   readonly corsOrigins: readonly string[];
   readonly adminIpAllowlist: readonly string[];
   readonly secrets: AppSecrets;
-  /** Local/test only: OTP codes are returned in the API response because no SMS provider exists. */
+  /** Local/testing only: OTP codes are returned in the API response (for testers without a live SMS provider). */
   readonly exposeDevOtp: boolean;
+  readonly sms: SmsConfig;
 }
 
 export const APP_CONFIG_TOKEN = Symbol('APP_CONFIG');
@@ -129,5 +131,6 @@ export function loadAppConfig(source: NodeJS.ProcessEnv = process.env): AppConfi
     adminIpAllowlist,
     secrets,
     exposeDevOtp: env.OTP_EXPOSE_DEV_CODE,
+    sms: loadSmsConfig(source, { appEnv: env.APP_ENV }),
   };
 }

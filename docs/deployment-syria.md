@@ -44,9 +44,9 @@ scripts/gen-secrets.sh        # prints values for every secret; paste them into 
 
 Fill in the hostnames, `ADMIN_IP_ALLOWLIST`, and set `APP_ENV`:
 
-- `production`: live. Customers cannot sign in yet, see "Customer OTP" below.
+- `production`: live. Customers need `SMS_PROVIDER=http` to receive login codes, see "Customer OTP" below.
 - `testing`: pre-marketing on the same server. Same hardening, but `OTP_EXPOSE_DEV_CODE=true` is permitted so testers
-  can sign in. Use this until an SMS/email provider is integrated.
+  can sign in without SMS. Use this until an SMS gateway account exists.
 
 Rules for the env file:
 
@@ -160,11 +160,14 @@ The two-admin rule means you need two distinct admin accounts to approve correct
 
 ### Customer OTP
 
-Customer OTP delivery is a stub: no SMS/email provider is integrated and none is invented here. With
-`APP_ENV=production` customers therefore cannot sign in (by design: the code is never returned to the browser). For
-pre-marketing testers use `APP_ENV=testing` with `OTP_EXPOSE_DEV_CODE=true`. When an SMS provider exists, it plugs into
-the worker; the worker currently has no outbound internet access (it sits on internal Docker networks). Give it egress by
-adding it to the `edge` network, or run a relay, when that time comes.
+Customers sign in with an SMS code. The default `SMS_PROVIDER=stub` sends nothing, so with `APP_ENV=production` customers
+cannot sign in until a gateway is configured (the code is never returned to the browser in production). For
+pre-marketing testers use `APP_ENV=testing` with `OTP_EXPOSE_DEV_CODE=true`.
+
+To go live, set `SMS_PROVIDER=http` plus the gateway URL, API key and sender ID in `deploy/.env.production`. The generic
+HTTP adapter is configured entirely by env, `deploy.sh preflight` validates it, and `deploy.sh up` gives only the `api`
+and `worker` containers outbound access (an extra `egress` network) when it is enabled. Full instructions, the list of
+secrets and the vendor checklist: [sms.md](./sms.md).
 
 ## 7. Backups (cron)
 
@@ -217,4 +220,5 @@ Migrations are forward-only. Write them so the previous application version stil
   files are introduced.
 - A strict `Content-Security-Policy` is not set yet (Next.js inline scripts need nonces); see [security.md](./security.md).
 - Docker Compose is single host. There is no high availability; the backup and restore procedure is the recovery plan.
-- The application cannot be exercised against a real PSP/SMS provider; both are stubs by decision.
+- The SMS adapter is implemented and tested against a fake gateway, but it has not been exercised against a real vendor
+  (none chosen yet); the real PSP is a stub by decision. Do an end-to-end SMS test from a phone before launch ([sms.md](./sms.md)).

@@ -63,6 +63,26 @@ jobs:
       - name: Compose config with every profile
         run: docker compose -f deploy/docker-compose.prod.yml --env-file "$TEST_ENV" --profile monitoring --profile minio config --quiet
 
+      - name: SMS gateway mode (egress overlay, preflight checks)
+        run: |
+          set -euo pipefail
+          {
+            cat "$TEST_ENV"
+            echo "SMS_PROVIDER=http"
+            echo "SMS_HTTP_URL=https://sms.gifty.test/api/send"
+            echo "SMS_HTTP_API_KEY=ci-gateway-key"
+          } > "$RUNNER_TEMP/sms.env"
+          GIFTY_ENV_FILE="$RUNNER_TEMP/sms.env" deploy/scripts/deploy.sh preflight
+          cfg="$(docker compose -f deploy/docker-compose.prod.yml -f deploy/docker-compose.sms-egress.yml --env-file "$RUNNER_TEMP/sms.env" config --format json)"
+          echo "$cfg" | jq -e '.services.api.networks.egress and .services.worker.networks.egress' >/dev/null
+          echo "$cfg" | jq -e '[.services | to_entries[] | select(.key != "api" and .key != "worker") | select(.value.networks.egress)] | length == 0' >/dev/null
+          echo "$cfg" | jq -e '.services.api.environment.SMS_PROVIDER == "http"' >/dev/null
+          # an HTTP provider without a URL or key must fail preflight
+          sed '/^SMS_HTTP_API_KEY=/d' "$RUNNER_TEMP/sms.env" > "$RUNNER_TEMP/sms-bad.env"
+          if GIFTY_ENV_FILE="$RUNNER_TEMP/sms-bad.env" deploy/scripts/deploy.sh preflight; then
+            echo "SMS_PROVIDER=http without an API key was accepted"; exit 1
+          fi
+
       - name: Preflight rejects an unsafe allowlist
         run: |
           set -u
