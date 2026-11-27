@@ -17,6 +17,7 @@ export interface AuthenticatedRequest {
   ip?: string;
   actor?: ActorContext;
   correlationId?: string;
+  sessionToken?: string;
 }
 
 export const CurrentActor = createParamDecorator(

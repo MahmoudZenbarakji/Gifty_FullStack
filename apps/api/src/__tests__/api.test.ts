@@ -19,6 +19,7 @@ import {
   type AuthenticatedRequest,
 } from '../auth/auth.decorators';
 import { RealmAuthGuard } from '../auth/realm-auth.guard';
+import type { SessionService } from '../auth/session.service';
 import { RolesGuard } from '../auth/roles.guard';
 import { loadAppConfig } from '../config/app-config';
 import { IdempotencyHeaderInterceptor } from '../foundation/idempotency.interceptor';
@@ -56,7 +57,7 @@ describe('@gifty/api Phase 1 guards & skeletons', () => {
     AUTH_STUB_MODE: 'true',
   });
 
-  it('rejects cross-realm access (partner token on merchant route)', () => {
+  it('rejects cross-realm access (partner token on merchant route)', async () => {
     const req: AuthenticatedRequest = {
       headers: {
         'x-gifty-actor-id': 'partner-user-1',
@@ -69,12 +70,12 @@ describe('@gifty/api Phase 1 guards & skeletons', () => {
       [REQUIRED_REALMS_KEY]: ['merchant_staff'],
       [REQUIRE_TOTP_KEY]: true,
     });
-    const guard = new RealmAuthGuard(reflector, config);
+    const guard = new RealmAuthGuard(reflector, config, {} as SessionService);
 
-    expect(() => guard.canActivate(context)).toThrow(ForbiddenException);
+    await expect(guard.canActivate(context)).rejects.toThrow(ForbiddenException);
   });
 
-  it('rejects company_admin without TOTP verification', () => {
+  it('rejects company_admin without TOTP verification', async () => {
     const req: AuthenticatedRequest = {
       headers: {
         'x-gifty-actor-id': 'admin-1',
@@ -86,9 +87,9 @@ describe('@gifty/api Phase 1 guards & skeletons', () => {
     const { context, reflector } = createMockContext(req, {
       [REQUIRED_REALMS_KEY]: ['company_admin'],
     });
-    const guard = new RealmAuthGuard(reflector, config);
+    const guard = new RealmAuthGuard(reflector, config, {} as SessionService);
 
-    expect(() => guard.canActivate(context)).toThrow(ForbiddenException);
+    await expect(guard.canActivate(context)).rejects.toThrow(ForbiddenException);
   });
 
   it('allows valid company_admin with TOTP and allowlisted IP, and blocks non-allowlisted IP', () => {
@@ -154,7 +155,7 @@ describe('@gifty/api Phase 1 guards & skeletons', () => {
   });
 
   it('initiates stubbed online payments in integer minor units', async () => {
-    const provider = new StubPaymentProvider();
+    const provider = new StubPaymentProvider(config);
     const money = createMoney(250_000, 'SYP');
     const result = await provider.initiatePayment({
       orderId: 'ord_pilot_1',

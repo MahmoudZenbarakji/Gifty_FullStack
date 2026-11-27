@@ -177,3 +177,10 @@ export interface ApiErrorBody {
   readonly error?: string;
   readonly code?: string;
 }
+
+/** Redis Pub/Sub channel carrying live order events for one customer. */
+export const CUSTOMER_EVENTS_CHANNEL_PREFIX = 'gifty:events:customer:';
+
+export function customerEventsChannel(customerId: string): string {
+  return `${CUSTOMER_EVENTS_CHANNEL_PREFIX}${customerId}`;
+}
