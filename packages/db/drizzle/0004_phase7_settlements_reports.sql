@@ -233,6 +233,10 @@ BEGIN
     IF s.kind <> 'partner_cash' THEN
       RAISE EXCEPTION 'settlement_items: a payment code can only be settled in a partner_cash settlement';
     END IF;
+    IF EXISTS (SELECT 1 FROM card_balance_corrections k WHERE k.partner_payment_code_id = NEW.partner_payment_code_id) THEN
+      RAISE EXCEPTION 'settlement_items: payment code % was voided', NEW.partner_payment_code_id
+        USING ERRCODE = 'check_violation';
+    END IF;
     IF NOT EXISTS (
       SELECT 1 FROM partner_payment_codes c
       WHERE c.id = NEW.partner_payment_code_id
@@ -244,13 +248,13 @@ BEGIN
     ) THEN
       RAISE EXCEPTION 'settlement_items: payment code % is not a paid redeem of this partner and period', NEW.partner_payment_code_id;
     END IF;
-    IF EXISTS (SELECT 1 FROM card_balance_corrections k WHERE k.partner_payment_code_id = NEW.partner_payment_code_id) THEN
-      RAISE EXCEPTION 'settlement_items: payment code % was voided', NEW.partner_payment_code_id
-        USING ERRCODE = 'check_violation';
-    END IF;
   ELSE
     IF s.kind <> 'merchant_payout' THEN
       RAISE EXCEPTION 'settlement_items: a deduction can only be settled in a merchant_payout settlement';
+    END IF;
+    IF EXISTS (SELECT 1 FROM card_balance_corrections k WHERE k.card_deduction_id = NEW.card_deduction_id) THEN
+      RAISE EXCEPTION 'settlement_items: deduction % was reversed', NEW.card_deduction_id
+        USING ERRCODE = 'check_violation';
     END IF;
     IF NOT EXISTS (
       SELECT 1 FROM card_deductions d
@@ -261,10 +265,6 @@ BEGIN
         AND d.spent_at >= s.period_start AND d.spent_at < s.period_end
     ) THEN
       RAISE EXCEPTION 'settlement_items: deduction % does not belong to this merchant and period', NEW.card_deduction_id;
-    END IF;
-    IF EXISTS (SELECT 1 FROM card_balance_corrections k WHERE k.card_deduction_id = NEW.card_deduction_id) THEN
-      RAISE EXCEPTION 'settlement_items: deduction % was reversed', NEW.card_deduction_id
-        USING ERRCODE = 'check_violation';
     END IF;
   END IF;
   RETURN NEW;

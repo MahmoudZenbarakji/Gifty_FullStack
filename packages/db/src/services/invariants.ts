@@ -151,7 +151,7 @@ export async function checkLedgerInvariants(ex: DbExecutor): Promise<InvariantRe
       SELECT c.redeemed_partner_id AS partner_id, c.currency_code, SUM(c.amount_minor) AS total
       FROM partner_payment_codes c
       WHERE c.status::text = 'paid'
-        AND NOT EXISTS (SELECT 1 FROM settlement_items i WHERE i.partner_payment_code_id = c.id AND i.active)
+        AND NOT EXISTS (SELECT 1 FROM settlement_items i JOIN settlements st ON st.id = i.settlement_id WHERE i.partner_payment_code_id = c.id AND i.active AND st.status::text IN ('approved', 'settled'))
       GROUP BY c.redeemed_partner_id, c.currency_code
     )
     SELECT COALESCE(l.partner_id, o.partner_id)::text AS partner_id,
@@ -177,7 +177,7 @@ export async function checkLedgerInvariants(ex: DbExecutor): Promise<InvariantRe
       SELECT d.merchant_id, d.currency_code, SUM(d.amount_minor) AS total
       FROM card_deductions d
       WHERE NOT EXISTS (SELECT 1 FROM card_balance_corrections k WHERE k.card_deduction_id = d.id)
-        AND NOT EXISTS (SELECT 1 FROM settlement_items i WHERE i.card_deduction_id = d.id AND i.active)
+        AND NOT EXISTS (SELECT 1 FROM settlement_items i JOIN settlements st ON st.id = i.settlement_id WHERE i.card_deduction_id = d.id AND i.active AND st.status::text IN ('approved', 'settled'))
       GROUP BY d.merchant_id, d.currency_code
     )
     SELECT COALESCE(l.merchant_id, o.merchant_id)::text AS merchant_id,
