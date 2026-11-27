@@ -1,17 +1,25 @@
-import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Post, Req, UseGuards } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { AUTH_REALMS, realmRequiresTotp, type ActorContext } from '@gifty/config';
-import { CurrentActor } from './auth.decorators';
+import {
+  partnerLoginSchema,
+  requestOtpSchema,
+  verifyOtpSchema,
+  type PartnerLoginBody,
+  type RequestOtpBody,
+  type VerifyOtpBody,
+} from '@gifty/contracts';
+import { ZodValidationPipe } from '../common/zod.pipe';
+import { readRequestMeta } from '../common/request-context';
+import { type AuthenticatedRequest, CurrentActor } from './auth.decorators';
+import { AuthService } from './auth.service';
 import { RealmAuthGuard } from './realm-auth.guard';
-
-interface OtpRequestBody {
-  readonly channel: 'sms' | 'email';
-  readonly destination: string;
-}
 
 @ApiTags('auth')
 @Controller('auth')
 export class AuthController {
+  constructor(private readonly auth: AuthService) {}
+
   @Get('realms')
   @ApiOperation({ summary: 'List isolated auth realms and security requirements' })
   listRealms() {
@@ -26,21 +34,48 @@ export class AuthController {
 
   @Get('me')
   @UseGuards(RealmAuthGuard)
-  @ApiOperation({ summary: 'Inspect authenticated ActorContext (Phase 1 auth skeleton)' })
+  @ApiOperation({ summary: 'Inspect the authenticated ActorContext' })
   me(@CurrentActor() actor: ActorContext) {
     return { actor };
   }
 
   @Post('otp/request')
-  @ApiOperation({
-    summary: 'Stubbed OTP request endpoint (SMS/email providers not configured in Phase 1)',
-  })
-  requestOtp(@Body() body: OtpRequestBody) {
-    return {
-      status: 'stubbed',
-      channel: body?.channel ?? 'sms',
-      deliveryMode: 'stub',
-      message: 'Live SMS/email providers are not configured yet; OTP delivery is stubbed.',
-    };
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Request a customer OTP (delivery is stubbed until an SMS/email provider exists)' })
+  requestOtp(
+    @Body(new ZodValidationPipe(requestOtpSchema)) body: RequestOtpBody,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.auth.requestOtp(body, readRequestMeta(request));
+  }
+
+  @Post('otp/verify')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Verify a customer OTP; signs the customer up on first use and returns a session' })
+  verifyOtp(
+    @Body(new ZodValidationPipe(verifyOtpSchema)) body: VerifyOtpBody,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.auth.verifyOtp(body, readRequestMeta(request));
+  }
+
+  @Post('partner/login')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Partner staff login: password + mandatory TOTP' })
+  partnerLogin(
+    @Body(new ZodValidationPipe(partnerLoginSchema)) body: PartnerLoginBody,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.auth.partnerLogin(body, readRequestMeta(request));
+  }
+
+  @Post('logout')
+  @HttpCode(204)
+  @UseGuards(RealmAuthGuard)
+  @ApiOperation({ summary: 'Revoke the current session' })
+  async logout(@Req() request: AuthenticatedRequest): Promise<void> {
+    if (request.sessionToken) {
+      await this.auth.logout(request.sessionToken);
+    }
   }
 }

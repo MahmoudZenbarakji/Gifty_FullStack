@@ -1,24 +1,126 @@
 {
   "brand": "GIFTY",
   "surfaceBadge": "Customer Web",
-  "switchLocale": "العربية (RTL)",
-  "title": "GIFTY Gift Card Platform — Customer Website",
-  "subtitle": "Phase 1 foundation for the Syria launch customer surface. Pay at Partner Shop is the real pilot path; online payment rails stay experimental stubs.",
-  "footer": "Project GIFTY — Syria Launch Market (Pilot Foundation)",
+  "switchLocale": "العربية",
+  "footer": "GIFTY gift cards · Syria",
+  "footerMeta": "Pilot",
+  "nav": {
+    "home": "Gift cards",
+    "orders": "My orders",
+    "cards": "My cards",
+    "logout": "Sign out"
+  },
+  "home": {
+    "title": "Send the perfect gift card",
+    "subtitle": "Choose a merchant gift card, pay online or in cash at a partner shop, and get your card instantly.",
+    "signedOutTitle": "Sign in to buy",
+    "catalogTitle": "Available gift cards",
+    "empty": "No gift cards are available right now."
+  },
+  "auth": {
+    "phone": "Mobile number",
+    "phoneHint": "Syrian mobile, e.g. 0911 111 111",
+    "name": "Your name (optional)",
+    "sendCode": "Send code",
+    "code": "6-digit code",
+    "verify": "Verify and sign in",
+    "sending": "Sending…",
+    "verifying": "Verifying…",
+    "codeSent": "We sent a code to your phone.",
+    "devCode": "Development code (shown only in local environments): {code}",
+    "changeNumber": "Use a different number",
+    "errors": {
+      "INVALID_DESTINATION": "Enter a valid Syrian mobile number.",
+      "INVALID_OTP": "That code is wrong or expired.",
+      "OTP_LOCKED": "Too many wrong codes. Request a new one.",
+      "RATE_LIMITED": "Too many attempts. Please wait and try again.",
+      "generic": "Something went wrong. Please try again."
+    }
+  },
+  "buy": {
+    "amount": "Amount",
+    "custom": "Other amount (SYP)",
+    "range": "Between {min} and {max}",
+    "buy": "Continue to payment",
+    "creating": "Creating order…",
+    "validity": "Valid for {days} days",
+    "errors": {
+      "generic": "Could not create the order. Check the amount and try again.",
+      "signIn": "Please sign in first."
+    }
+  },
+  "orders": {
+    "title": "My orders",
+    "empty": "You have no orders yet.",
+    "detailTitle": "Order {number}",
+    "amount": "Amount",
+    "merchant": "Merchant",
+    "status": "Status",
+    "choosePayment": "How would you like to pay?",
+    "payCash": "Pay in cash at a partner shop",
+    "payOnline": "Pay online (test mode)",
+    "rails": {
+      "bank_card": "Bank card",
+      "syriatel_cash": "Syriatel Cash",
+      "mtn_cash": "MTN Cash",
+      "shamcash": "ShamCash"
+    },
+    "stubNote": "Online payments are simulated in this pilot. No real money moves.",
+    "simulateSuccess": "Simulate successful payment",
+    "simulateFail": "Simulate failed payment",
+    "cashTitle": "Show this code at the partner shop",
+    "cashInstructions": "Pay the exact amount in cash. The cashier will scan or type your code. Your card appears here as soon as they confirm.",
+    "cashExpires": "Code valid until {date}",
+    "copy": "Copy code",
+    "copied": "Copied",
+    "waiting": "Waiting for the shop to confirm…",
+    "paidTitle": "Payment received",
+    "paidBody": "Your gift card is ready.",
+    "viewCard": "View my card",
+    "expiredTitle": "This order expired",
+    "expiredBody": "The payment code expired before it was used. You can start a new order.",
+    "live": "Live updates on",
+    "polling": "Checking for updates…",
+    "statuses": {
+      "pending_payment": "Awaiting payment",
+      "paid": "Paid",
+      "cancelled": "Cancelled",
+      "expired": "Expired"
+    },
+    "errors": {
+      "generic": "Something went wrong. Please try again.",
+      "ORDER_NOT_PAYABLE": "This order can no longer be paid."
+    }
+  },
   "cards": {
-    "paymentsTitle": "Pilot Payment Rails",
-    "paymentsBadge": "Partner Cash + Stubs",
-    "paymentsBody": "Partner cash collection (payment code + QR) is the active real payment path for the pilot. Bank Card, Syriatel Cash, MTN Cash, and ShamCash run behind the stubbed PaymentProvider.",
-    "securityTitle": "Customer Scope & Balance Rules",
-    "securityBadge": "Read-Only Balance",
-    "securityBody": "Customers can view card balances and history only. All monetary amounts are stored as integer minor units with explicit ISO-4217 currency codes.",
-    "runtimeTitle": "Surface Configuration",
-    "runtimeBadge": "Phase 1",
-    "marketLabel": "Launch Market",
-    "marketValue": "Syria (SY)",
-    "directionLabel": "Layout Direction",
-    "directionValue": "LTR (English)",
-    "realmLabel": "Auth Realm",
-    "realmValue": "customer"
+    "title": "My cards",
+    "empty": "You have no gift cards yet.",
+    "balance": "Balance",
+    "faceValue": "Original value",
+    "expires": "Expires",
+    "history": "History",
+    "code": "Card code",
+    "reveal": "Reveal code",
+    "hide": "Hide code",
+    "revealing": "Revealing…",
+    "revealNote": "Anyone with this code can spend the card. Reveal it only when you are about to use it.",
+    "revealLogged": "Each reveal is recorded for your security.",
+    "readOnly": "Balances are read-only. Only the merchant can deduct from your card.",
+    "statuses": {
+      "active": "Active",
+      "partially_used": "Partially used",
+      "fully_used": "Fully used",
+      "expired": "Expired",
+      "blocked": "Blocked"
+    },
+    "events": {
+      "issued": "Card issued",
+      "deduction": "Used at merchant",
+      "adjustment": "Adjustment"
+    },
+    "errors": {
+      "generic": "Could not reveal the code. Please try again.",
+      "RATE_LIMITED": "Too many reveals. Please wait and try again."
+    }
   }
 }

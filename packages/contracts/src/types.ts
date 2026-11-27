@@ -1,0 +1,186 @@
+export type OrderStatus = 'pending_payment' | 'paid' | 'cancelled' | 'expired';
+export type PaymentMethod = 'bank_card' | 'syriatel_cash' | 'mtn_cash' | 'shamcash' | 'partner_cash';
+export type PaymentCodeStatus = 'pending' | 'paid' | 'expired' | 'cancelled';
+export type GiftCardStatus = 'active' | 'partially_used' | 'fully_used' | 'expired' | 'blocked';
+
+export interface ProductDto {
+  readonly id: string;
+  readonly merchantId: string;
+  readonly nameAr: string;
+  readonly nameEn: string;
+  readonly descriptionAr: string | null;
+  readonly descriptionEn: string | null;
+  readonly currencyCode: string;
+  readonly fixedAmountsMinor: readonly string[];
+  readonly allowCustomAmount: boolean;
+  readonly minAmountMinor: string;
+  readonly maxAmountMinor: string;
+  readonly validityDays: number;
+}
+
+export interface MerchantDto {
+  readonly id: string;
+  readonly slug: string;
+  readonly displayNameAr: string;
+  readonly displayNameEn: string;
+  readonly currencyCode: string;
+  readonly products: readonly ProductDto[];
+}
+
+export interface PartnerShopDto {
+  readonly id: string;
+  readonly partnerNameAr: string;
+  readonly partnerNameEn: string;
+  readonly nameAr: string;
+  readonly nameEn: string;
+  readonly city: string;
+  readonly address: string | null;
+  readonly openingHours: string | null;
+}
+
+export interface PaymentCodeDto {
+  readonly id: string;
+  readonly code: string;
+  readonly status: PaymentCodeStatus;
+  readonly amountMinor: string;
+  readonly currencyCode: string;
+  readonly expiresAt: string;
+}
+
+export interface OrderDto {
+  readonly id: string;
+  readonly orderNumber: string;
+  readonly status: OrderStatus;
+  readonly paymentMethod: PaymentMethod | null;
+  readonly amountMinor: string;
+  readonly currencyCode: string;
+  readonly merchantId: string;
+  readonly merchantNameAr: string;
+  readonly merchantNameEn: string;
+  readonly productId: string;
+  readonly createdAt: string;
+  readonly paidAt: string | null;
+  readonly paymentCode: PaymentCodeDto | null;
+  readonly paymentIntent: {
+    readonly provider: string;
+    readonly rail: string;
+    readonly status: 'initiated' | 'succeeded' | 'failed';
+    readonly mode: 'stub' | 'live';
+  } | null;
+  readonly cardId: string | null;
+}
+
+export interface CardSummaryDto {
+  readonly id: string;
+  readonly maskedCode: string;
+  readonly status: GiftCardStatus;
+  readonly merchantNameAr: string;
+  readonly merchantNameEn: string;
+  readonly balanceMinor: string;
+  readonly faceValueMinor: string;
+  readonly currencyCode: string;
+  readonly issuedAt: string;
+  readonly expiresAt: string;
+}
+
+export interface CardHistoryItemDto {
+  readonly id: string;
+  readonly type: 'issued' | 'deduction' | 'adjustment';
+  readonly amountMinor: string;
+  readonly balanceAfterMinor: string;
+  readonly occurredAt: string;
+}
+
+export interface CardDetailDto extends CardSummaryDto {
+  readonly orderId: string;
+  readonly history: readonly CardHistoryItemDto[];
+}
+
+export interface RevealedCodeDto {
+  readonly cardId: string;
+  readonly code: string;
+}
+
+export interface SessionUserDto {
+  readonly id: string;
+  readonly realm: 'customer' | 'partner_staff';
+  readonly role: string;
+  readonly displayName: string | null;
+  readonly shopId?: string | null;
+  readonly partnerId?: string | null;
+}
+
+export interface SessionDto {
+  readonly token: string;
+  readonly expiresAt: string;
+  readonly user: SessionUserDto;
+}
+
+export interface OtpRequestResultDto {
+  readonly status: 'sent';
+  readonly deliveryMode: 'stub' | 'live';
+  readonly expiresInSeconds: number;
+  /** Present only when the API runs in a local stub environment (never staging/production). */
+  readonly devCode?: string;
+}
+
+export type PartnerLookupState = 'pending' | 'paid' | 'expired' | 'cancelled' | 'invalid';
+
+export interface PartnerLookupDto {
+  readonly state: PartnerLookupState;
+  readonly paymentCodeId?: string;
+  readonly code?: string;
+  readonly amountMinor?: string;
+  readonly currencyCode?: string;
+  readonly orderNumber?: string;
+  readonly merchantNameAr?: string;
+  readonly merchantNameEn?: string;
+  readonly customerMaskedName?: string;
+  readonly expiresAt?: string;
+}
+
+export interface RedeemResultDto {
+  readonly paymentCodeId: string;
+  readonly orderId: string;
+  readonly orderNumber: string;
+  readonly amountMinor: string;
+  readonly currencyCode: string;
+  readonly redeemedAt: string;
+  readonly cardId: string;
+}
+
+export interface RedemptionListItemDto {
+  readonly paymentCodeId: string;
+  readonly orderNumber: string;
+  readonly amountMinor: string;
+  readonly currencyCode: string;
+  readonly redeemedAt: string;
+  readonly shopId: string;
+}
+
+export interface RedemptionListDto {
+  readonly items: readonly RedemptionListItemDto[];
+  readonly todayTotalMinor: string;
+  readonly currencyCode: string;
+}
+
+export interface OrderLiveEventDto {
+  readonly type: 'snapshot' | 'ORDER_PAID_BY_PARTNER' | 'ORDER_PAID_ONLINE' | 'ORDER_EXPIRED';
+  readonly orderId: string;
+  readonly status: OrderStatus;
+  readonly cardId: string | null;
+}
+
+export interface ApiErrorBody {
+  readonly statusCode: number;
+  readonly message: string | readonly string[];
+  readonly error?: string;
+  readonly code?: string;
+}
+
+/** Redis Pub/Sub channel carrying live order events for one customer. */
+export const CUSTOMER_EVENTS_CHANNEL_PREFIX = 'gifty:events:customer:';
+
+export function customerEventsChannel(customerId: string): string {
+  return `${CUSTOMER_EVENTS_CHANNEL_PREFIX}${customerId}`;
+}

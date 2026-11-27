@@ -17,6 +17,7 @@ import {
   type Role,
 } from '@gifty/config';
 import { APP_CONFIG_TOKEN, type AppConfig } from '../config/app-config';
+import { SessionService } from './session.service';
 import {
   type AuthenticatedRequest,
   REQUIRE_TOTP_KEY,
@@ -35,22 +36,25 @@ function readHeader(
 }
 
 /**
- * Multi-realm authentication skeleton guard.
+ * Multi-realm authentication guard.
  *
- * Phase 1 uses header-based stub actor extraction when AUTH_STUB_MODE=true (non-production local/test)
- * while strictly enforcing realm isolation, role-to-realm binding, and mandatory TOTP for staff/admins.
- * Production session verification (Better Auth + PostgreSQL sessions + Redis revocation) wires in next.
+ * Requests authenticate with `Authorization: Bearer <opaque session token>` resolved against the
+ * PostgreSQL `sessions` table; realm, role and tenant scope (partner/shop/merchant/branch) come from
+ * the session's user grant, never from request input. Header-based stub actors remain available
+ * ONLY when AUTH_STUB_MODE=true (config refuses that outside local/testing) and no bearer is sent.
+ * Realm isolation, role-to-realm binding and mandatory staff TOTP are enforced for both paths.
  */
 @Injectable()
 export class RealmAuthGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
     @Inject(APP_CONFIG_TOKEN) private readonly config: AppConfig,
+    private readonly sessions: SessionService,
   ) {}
 
-  canActivate(context: ExecutionContext): boolean {
+  async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
-    const actor = this.resolveActor(request);
+    const actor = await this.resolveActor(request);
 
     if (!actor) {
       throw new UnauthorizedException('Authentication required');
@@ -84,9 +88,23 @@ export class RealmAuthGuard implements CanActivate {
     return true;
   }
 
-  private resolveActor(request: AuthenticatedRequest): ActorContext | undefined {
+  private async resolveActor(request: AuthenticatedRequest): Promise<ActorContext | undefined> {
     if (request.actor) {
       return request.actor;
+    }
+
+    const authorization = readHeader(request.headers, 'authorization');
+    if (authorization) {
+      const match = /^Bearer\s+(\S+)$/i.exec(authorization.trim());
+      if (!match?.[1]) {
+        throw new UnauthorizedException('Malformed Authorization header');
+      }
+      const resolved = await this.sessions.resolve(match[1]);
+      if (!resolved) {
+        throw new UnauthorizedException('Invalid or expired session');
+      }
+      request.sessionToken = match[1];
+      return resolved.actor;
     }
 
     if (!this.config.env.AUTH_STUB_MODE || this.config.env.APP_ENV === 'production') {

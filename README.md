@@ -1,4 +1,4 @@
-# Project GIFTY — Full-Stack Monorepo (Phase 1 Foundation)
+# Project GIFTY — Full-Stack Monorepo (Phase 1 + Phase 2)
 
 Financial-grade gift card platform built for the **Syria launch market** with four isolated web surfaces, a modular-monolith API, BullMQ background workers, and a PostgreSQL 16 append-only double-entry ledger.
 
@@ -57,11 +57,12 @@ Financial-grade gift card platform built for the **Syria launch market** with fo
    docker compose --profile dev-tools up -d
    ```
 
-3. **Install dependencies and apply Phase 1 migrations:**
+3. **Install dependencies, migrate and seed local demo data:**
 
    ```bash
    pnpm install
    pnpm db:migrate
+   pnpm db:seed   # prints the local cashier login + TOTP secret (refuses outside local/testing)
    ```
 
 4. **Run all apps in development mode:**
@@ -75,6 +76,14 @@ Financial-grade gift card platform built for the **Syria launch market** with fo
    - Partner Portal: `http://localhost:3002`
    - Company Admin: `http://localhost:3003`
    - Backend API: `http://localhost:4000` (`/health/live`, `/health/ready`, `/docs`, `/foundation/status`)
+
+### Try the Phase 2 cash flow
+
+1. Open `http://localhost:3000/ar`, sign in with `+963911111111` (the dev OTP is shown on screen), pick a gift card and choose **pay at a partner shop** — you get a payment code and QR.
+2. Open `http://localhost:3002/ar`, sign in with the seeded cashier (email, password, TOTP from the seed output), look up the code and press **Redeem**.
+3. The customer page flips to *Paid* immediately (SSE, polling fallback) and the card appears under **My cards** (balance, history, reveal code).
+
+`pnpm dev` starts the API, worker and all web apps; the worker is required for live updates and notifications.
 
 ## Workspace Commands
 

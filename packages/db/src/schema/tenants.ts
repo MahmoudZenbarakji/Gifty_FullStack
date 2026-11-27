@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import {
   bigint,
   char,
@@ -58,10 +59,10 @@ export const partners = pgTable(
     currencyCode: char('currency_code', { length: 3 }).notNull().default('SYP'),
     dailyCashLimitMinor: bigint('daily_cash_limit_minor', { mode: 'bigint' })
       .notNull()
-      .default(0n),
+      .default(sql`0`),
     totalCashLimitMinor: bigint('total_cash_limit_minor', { mode: 'bigint' })
       .notNull()
-      .default(0n),
+      .default(sql`0`),
     status: tenantStatusEnum('status').notNull().default('active'),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),

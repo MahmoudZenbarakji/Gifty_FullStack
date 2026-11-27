@@ -8,6 +8,13 @@
       "when": 1764115200000,
       "tag": "0000_phase1_foundation",
       "breakpoints": false
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1764201600000,
+      "tag": "0001_phase2_purchase_and_cash",
+      "breakpoints": false
     }
   ]
 }

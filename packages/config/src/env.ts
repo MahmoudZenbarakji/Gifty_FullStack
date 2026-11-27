@@ -33,8 +33,24 @@ export const apiEnvSchema = baseEnvSchema.extend({
   ADMIN_IP_ALLOWLIST: z.string().default('127.0.0.1,::1'),
   AUTH_STUB_MODE: z
     .enum(['true', 'false'])
-    .default('true')
+    .default('false')
     .transform((v) => v === 'true'),
+  CARD_CODE_HMAC_PEPPER: z.string().optional(),
+  CARD_CODE_ENCRYPTION_KEY: z.string().optional(),
+  CARD_CODE_ENCRYPTION_KEY_VERSION: z.coerce.number().int().positive().default(1),
+  TOTP_ENCRYPTION_KEY: z.string().optional(),
+  SESSION_HMAC_SECRET: z.string().optional(),
+  OTP_HMAC_SECRET: z.string().optional(),
+  PAYMENT_WEBHOOK_SECRET: z.string().optional(),
+  OTP_TTL_SECONDS: z.coerce.number().int().positive().default(300),
+  OTP_EXPOSE_DEV_CODE: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+  CUSTOMER_SESSION_TTL_HOURS: z.coerce.number().int().positive().default(168),
+  PARTNER_SESSION_TTL_HOURS: z.coerce.number().int().positive().default(12),
+  PAYMENT_CODE_TTL_MINUTES: z.coerce.number().int().positive().default(1440),
+  MAX_PENDING_ORDERS_PER_CUSTOMER: z.coerce.number().int().positive().default(5),
   ENABLE_SWAGGER: z
     .enum(['true', 'false'])
     .default('true')
@@ -43,7 +59,7 @@ export const apiEnvSchema = baseEnvSchema.extend({
 
 export const workerEnvSchema = baseEnvSchema.extend({
   WORKER_CONCURRENCY: z.coerce.number().int().positive().default(5),
-  OUTBOX_POLL_INTERVAL_MS: z.coerce.number().int().positive().default(2000),
+  OUTBOX_POLL_INTERVAL_MS: z.coerce.number().int().positive().default(500),
 });
 
 export type ApiEnv = z.infer<typeof apiEnvSchema>;

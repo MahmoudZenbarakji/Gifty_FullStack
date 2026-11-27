@@ -25,8 +25,29 @@ export interface InitiatePaymentResult {
   readonly status: 'initiated';
 }
 
+/** Provider-agnostic, already verified payment event (what the ingestion pipeline consumes). */
+export interface PaymentWebhookEvent {
+  readonly id: string;
+  readonly type: 'payment.succeeded' | 'payment.failed';
+  readonly providerIntentId: string;
+  readonly amountMinor: bigint;
+  readonly currencyCode: string;
+}
+
+export class InvalidWebhookError extends Error {
+  constructor(
+    readonly reason: 'malformed' | 'stale' | 'bad_signature' | 'bad_payload',
+  ) {
+    super(`Invalid payment webhook: ${reason}`);
+  }
+}
+
 export interface PaymentProvider {
   readonly name: string;
   readonly mode: 'stub' | 'live';
   initiatePayment(input: InitiatePaymentInput): Promise<InitiatePaymentResult>;
+  /** Verifies the signature over the RAW body and returns the parsed event, or throws InvalidWebhookError. */
+  verifyWebhook(rawBody: string, signatureHeader: string | undefined): PaymentWebhookEvent;
 }
+
+export const PAYMENT_PROVIDER_TOKEN = Symbol('PAYMENT_PROVIDER');
