@@ -1,5 +1,6 @@
 import { workerEnvSchema } from '@gifty/config';
-import { Worker } from 'bullmq';
+import { createDatabase } from '@gifty/db';
+import { Queue, Worker } from 'bullmq';
 import IORedis from 'ioredis';
 import pino from 'pino';
 import {
@@ -14,7 +15,11 @@ import {
   processReconciliationJob,
   type ReconciliationJobPayload,
 } from './processors/reconciliation.processor';
-import { QUEUE_NAMES } from './queues';
+import { reconcileLedger } from './jobs/reconcile';
+import { sweepExpiredPaymentCodes } from './jobs/expiry-sweep';
+import { createOutboxHandler } from './outbox/handler';
+import { startOutboxRelayLoop } from './outbox/relay-loop';
+import { DEFAULT_JOB_OPTIONS, QUEUE_NAMES } from './queues';
 
 async function main(): Promise<void> {
   const env = workerEnvSchema.parse({
@@ -45,6 +50,24 @@ async function main(): Promise<void> {
   const connection = new IORedis(env.REDIS_URL, {
     maxRetriesPerRequest: null,
   });
+
+  const database = createDatabase(env.DATABASE_URL);
+  const notificationsQueue = new Queue<NotificationJobPayload>(QUEUE_NAMES.NOTIFICATIONS, {
+    connection,
+    defaultJobOptions: DEFAULT_JOB_OPTIONS,
+  });
+  const relay = startOutboxRelayLoop({
+    db: database.db,
+    handler: createOutboxHandler({ redis: connection, notifications: notificationsQueue, logger }),
+    intervalMs: env.OUTBOX_POLL_INTERVAL_MS,
+    logger,
+  });
+  const sweepTimer = setInterval(() => {
+    sweepExpiredPaymentCodes(database.db).catch((err) => logger.error({ err }, 'Expiry sweep failed'));
+  }, 60_000);
+  const reconcileTimer = setInterval(() => {
+    reconcileLedger(database.db, logger).catch((err) => logger.error({ err }, 'Reconciliation failed'));
+  }, 15 * 60_000);
 
   const workers = [
     new Worker<OutboxRelayJobPayload>(
@@ -81,7 +104,12 @@ async function main(): Promise<void> {
 
   const shutdown = async (signal: string) => {
     logger.info({ signal }, 'Shutting down GIFTY worker');
+    clearInterval(sweepTimer);
+    clearInterval(reconcileTimer);
+    await relay.stop();
     await Promise.allSettled(workers.map((w) => w.close()));
+    await notificationsQueue.close();
+    await database.pool.end();
     await connection.quit();
     process.exit(0);
   };

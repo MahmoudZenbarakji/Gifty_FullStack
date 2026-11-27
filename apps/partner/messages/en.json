@@ -2,23 +2,70 @@
   "brand": "GIFTY",
   "surfaceBadge": "Partner Portal",
   "switchLocale": "العربية (RTL)",
-  "title": "Partner Portal — Cash Collection & Redeem",
-  "subtitle": "Phase 1 foundation for the isolated partner-shop portal. Partner cash collection is the real money path for the Syria pilot, with strict shop scoping and cash caps.",
-  "footer": "Isolated Partner Surface — realm: partner_staff",
-  "cards": {
-    "redeemTitle": "Real Pilot Cash Path (Redeem)",
-    "redeemBadge": "Real Path",
-    "redeemBody": "Partner staff verify a pending payment code, collect exact cash, and press Redeem once (idempotent). Partners cannot edit amounts or view gift-card balances or spend history.",
-    "rolesTitle": "Shop-Scoped Roles & Cash Caps",
-    "rolesBadge": "2FA Required",
-    "rolesBody": "Supports Cashier (collect only), Shop Manager (collect + shop reports), and Partner Admin (all shops + staff management) with daily and total cash limits.",
-    "runtimeTitle": "Portal Controls",
-    "runtimeBadge": "Phase 1",
-    "realmLabel": "Auth Realm",
-    "realmValue": "partner_staff",
-    "totpLabel": "Two-Factor Auth",
-    "totpValue": "Mandatory (TOTP)",
-    "pilotRailLabel": "Pilot Status",
-    "pilotRailValue": "Active Cash Path (Syria)"
+  "footer": "Isolated partner surface — realm: partner_staff",
+  "footerMeta": "Syria pilot · partner cash",
+  "nav": {
+    "redeem": "Redeem",
+    "redemptions": "Today's redemptions",
+    "logout": "Sign out"
+  },
+  "login": {
+    "title": "Partner sign in",
+    "subtitle": "Shop staff only. Two-factor code required.",
+    "email": "Email",
+    "password": "Password",
+    "totp": "Authenticator code (6 digits)",
+    "submit": "Sign in",
+    "submitting": "Signing in…",
+    "errors": {
+      "INVALID_CREDENTIALS": "Email, password or code is incorrect.",
+      "TOTP_INVALID": "The authenticator code is incorrect or already used.",
+      "ACCOUNT_LOCKED": "Too many attempts. Try again later.",
+      "RATE_LIMITED": "Too many attempts. Try again later.",
+      "generic": "Could not sign in. Please try again."
+    }
+  },
+  "redeem": {
+    "title": "Redeem a payment code",
+    "subtitle": "Look up the customer's code, collect the exact cash amount, then press Redeem once.",
+    "code": "Payment code",
+    "lookup": "Look up",
+    "looking": "Looking up…",
+    "clear": "Start over",
+    "amount": "Cash to collect",
+    "order": "Order",
+    "merchant": "Gift card",
+    "customer": "Customer",
+    "expires": "Code expires",
+    "redeem": "Collect cash and Redeem",
+    "redeeming": "Redeeming…",
+    "success": "Redeemed. The order is paid and the customer's gift card has been issued.",
+    "successOrder": "Order {number} · {amount}",
+    "states": {
+      "paid": "This code has already been redeemed.",
+      "expired": "This code has expired.",
+      "cancelled": "This code was cancelled.",
+      "invalid": "Code not found. Check the digits and try again."
+    },
+    "errors": {
+      "ALREADY_REDEEMED": "This code has already been redeemed.",
+      "PAYMENT_CODE_EXPIRED": "This code has expired.",
+      "PAYMENT_CODE_CANCELLED": "This code was cancelled.",
+      "PARTNER_SUSPENDED": "Your shop is suspended. Contact GIFTY support.",
+      "CASH_LIMIT_EXCEEDED": "Cash limit reached. Contact your partner admin.",
+      "CASH_LIMIT_NOT_CONFIGURED": "Cash limits are not configured for your shop.",
+      "LOOKUP_TEMPORARILY_LOCKED": "Too many invalid lookups. Try again in a few minutes.",
+      "RATE_LIMITED": "Too many invalid lookups. Try again in a few minutes.",
+      "UNAUTHORIZED": "Your session ended. Please sign in again.",
+      "generic": "Something went wrong. Please try again."
+    }
+  },
+  "redemptions": {
+    "title": "Today's redemptions",
+    "subtitle": "Cash collected in your shop today.",
+    "total": "Total today",
+    "empty": "No redemptions yet today.",
+    "order": "Order",
+    "time": "Time"
   }
 }

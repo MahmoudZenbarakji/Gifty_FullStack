@@ -104,4 +104,30 @@ CI (`.github/workflows/ci.yml`) validates on every push and pull request:
    - `ledger_entries` rejects `UPDATE`/`DELETE`, and
    - `approval_requests` rejects self-approval (`requested_by_admin_id = approved_by_admin_id`).
 
-Phase 2 will build on this foundation to add Better Auth persistent sessions/OTP, customer catalog & stubbed checkout, cryptographic gift-card issuance, and "My Cards" read-only views.
+
+## 5. Phase 2 — Customer Purchase & Partner Cash Flow
+
+### 5.1 Flow
+1. **Customer** signs in with a phone OTP (`/auth/otp/request`, `/auth/otp/verify`; stub delivery — the code is returned in the response only when `APP_ENV` is `local`/`testing` and `OTP_EXPOSE_DEV_CODE=true`, and is never logged).
+2. Customer picks a merchant gift card (`GET /catalog/merchants`) and creates an order (`POST /orders`, `Idempotency-Key`).
+3. Customer pays either by **partner cash** (`POST /orders/:id/pay/partner-cash` → unique payment code + QR, state *Pending*) or via the **stub online provider** (`/pay/online`, simulate success/fail, plus a signed webhook).
+4. **Partner staff** (partner realm, password + mandatory TOTP, scope from `user_roles`) look up the code and press **Redeem** (`POST /partner/payment-codes/:id/redeem`, `Idempotency-Key`).
+5. `CardIssuanceService.confirmPaymentAndIssueCard` is the single issuance path (shared by Redeem and the payment webhook). In one transaction it flips the order `pending_payment → paid` (guarded UPDATE), issues the card, posts the balanced ledger transaction (debit `PARTNER_CASH_HELD:{partner}:{CCY}` or `PSP_CLEARING:{CCY}`; credit `GIFT_CARD_LIABILITY:{merchant}:{CCY}`), writes the audit row and enqueues the outbox event.
+6. The worker relays the outbox event to Redis (`gifty:events:customer:{customerId}`) and queues a notification job; the API streams it to the customer over SSE (`GET /orders/:id/events`, owner-only) and the web app falls back to polling.
+
+### 5.2 Guarantees
+- **Idempotency**: `runIdempotent` stores the key and the response in the same DB transaction as the money movement. Replays return the stored response; a different payload under the same key returns `422 IDEMPOTENCY_KEY_REUSED`. Business rejections are stored too (audit rows commit).
+- **Redeem race**: the payment code row is locked `FOR UPDATE`; N parallel presses produce exactly one `200`, the rest `409 ALREADY_REDEEMED`, one card and one ledger transaction (covered by an integration test). A DB unique index additionally guarantees one card per ledger reference.
+- **Cash controls**: per-partner daily/total caps (day boundary in `Asia/Damascus`; a cap of `0` means “not configured” and blocks Redeem), suspended partner/shop blocked, expired/cancelled codes rejected, invalid lookups locked out after 10 per 15 minutes.
+- **Card codes**: stored as HMAC lookup hash + AES-256-GCM envelope (key versioned) + last-4 mask; listed masked, revealed only via `POST /cards/:id/reveal` (rate-limited, audit-logged, `Cache-Control: no-store`).
+- **Realm isolation**: sessions are opaque bearer tokens (HMAC-hashed at rest) bound to a realm; `@RequireRealm` + permission guards; the Phase 1 header stub is refused unless `AUTH_STUB_MODE=true` in `local`/`testing`.
+- **Webhooks**: HMAC over the raw body, dedupe on `(provider, event_id)`, intent/amount/currency matching.
+
+### 5.3 Web surfaces
+`apps/web` and `apps/partner` talk to the API only through a same-origin BFF (Next route handlers): the API session token lives in an HttpOnly cookie, the proxy is allowlisted per surface, and state-changing calls check `Origin` and forward the idempotency key. Both surfaces are Arabic/RTL by default.
+
+### 5.4 Local seed
+`pnpm db:migrate && pnpm db:seed` creates one merchant (`demo-cafe`, fixed amounts 50,000 / 100,000 / 250,000 SYP), one partner (`demo-exchange`) with shop `DAMASCUS-01` and cash caps, a cashier with TOTP, and a customer phone. Credentials are printed by the seed command; it refuses to run outside `local`/`testing`.
+
+### 5.5 Deferred
+Business-parameter config tables, live PSP + reconciliation polling, browser (Playwright) e2e in CI (the e2e happy path runs at API level), receive/share-a-gift page, PDF/email receipts, partner new-code notifications, QR camera scanning (manual code entry), merchant deduct (Phase 3), admin corrections (Phase 4), settlements, customer social login/2FA, and a real SMS provider.

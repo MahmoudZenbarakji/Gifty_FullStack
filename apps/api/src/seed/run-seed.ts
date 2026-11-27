@@ -12,7 +12,7 @@ async function main(): Promise<void> {
       appEnv: config.env.APP_ENV,
     });
     console.log('Seed complete (local development credentials):');
-    console.log(`  customer phone : ${SEED_DEFAULTS.customerPhone} (OTP printed by the API console)`);
+    console.log(`  customer phone : ${SEED_DEFAULTS.customerPhone} (the dev OTP is shown on the sign-in screen)`);
     console.log(`  partner cashier: ${SEED_DEFAULTS.cashierEmail} / ${SEED_DEFAULTS.cashierPassword}`);
     console.log(`  partner TOTP   : ${SEED_DEFAULTS.cashierTotpSecret} (add to an authenticator app)`);
     console.log(`  ids            : merchant=${result.merchantId} partner=${result.partnerId} shop=${result.shopId}`);

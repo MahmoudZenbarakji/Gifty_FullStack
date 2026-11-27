@@ -7,7 +7,10 @@ import { AppModule } from './app.module';
 import type { AppConfig } from './config/app-config';
 
 /** Builds the fully configured Nest application (shared by `main.ts` and the e2e tests). */
-export async function createApp(config: AppConfig): Promise<NestFastifyApplication> {
+export async function createApp(
+  config: AppConfig,
+  options: { quietLogs?: boolean } = {},
+): Promise<NestFastifyApplication> {
   const adapter = new FastifyAdapter({
     logger: false,
     trustProxy: true,
@@ -27,6 +30,7 @@ export async function createApp(config: AppConfig): Promise<NestFastifyApplicati
   const app = await NestFactory.create<NestFastifyApplication>(AppModule, adapter, {
     bufferLogs: true,
     rawBody: true,
+    ...(options.quietLogs ? { logger: ['error' as const] } : {}),
   });
 
   app.enableCors({

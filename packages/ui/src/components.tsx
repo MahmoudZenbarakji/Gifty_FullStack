@@ -56,6 +56,8 @@ export interface SurfaceShellProps {
   readonly title: string;
   readonly subtitle: string;
   readonly footerNote: string;
+  readonly footerMeta?: string;
+  readonly nav?: ReactNode;
   readonly children: ReactNode;
 }
 
@@ -68,6 +70,8 @@ export function SurfaceShell({
   title,
   subtitle,
   footerNote,
+  footerMeta,
+  nav,
   children,
 }: SurfaceShellProps) {
   return (
@@ -79,6 +83,7 @@ export function SurfaceShell({
             <StatusBadge label={surfaceBadge} tone={surfaceTone} />
           </div>
           <nav className="gifty-nav-actions" aria-label="Surface controls">
+            {nav}
             <a className="gifty-locale-link" href={switchLocaleHref}>
               {switchLocaleLabel}
             </a>
@@ -97,7 +102,7 @@ export function SurfaceShell({
       <footer className="gifty-footer">
         <div className="gifty-footer-inner">
           <span>{footerNote}</span>
-          <span>Phase 1 Foundation</span>
+          {footerMeta ? <span>{footerMeta}</span> : null}
         </div>
       </footer>
     </div>
