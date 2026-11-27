@@ -355,10 +355,15 @@ services:
     profiles: [minio]
     image: minio/minio:RELEASE.2024-10-13T13-34-11Z
     restart: unless-stopped
-    command: server /data --console-address "127.0.0.1:9001"
+    # Compose interpolates inactive profiles too, so the credentials cannot be marked required here.
+    # An empty value would make MinIO fall back to its public default credentials, so refuse to start.
+    entrypoint:
+      - sh
+      - -c
+      - '[ -n "$$MINIO_ROOT_USER" ] && [ "$${#MINIO_ROOT_PASSWORD}" -ge 12 ] || { echo "MINIO_ROOT_USER and a 12+ character MINIO_ROOT_PASSWORD are required" >&2; exit 1; }; exec minio server /data --console-address 127.0.0.1:9001'
     environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?}
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-}
     volumes:
       - gifty_miniodata:/data
     networks: [backend]
