@@ -46,7 +46,7 @@ export class AuthController {
 
   @Post('otp/request')
   @HttpCode(200)
-  @ApiOperation({ summary: 'Request a customer OTP (delivery is stubbed until an SMS/email provider exists)' })
+  @ApiOperation({ summary: 'Request a customer OTP by SMS (provider chosen with SMS_PROVIDER; stub unless configured)' })
   requestOtp(
     @Body(new ZodValidationPipe(requestOtpSchema)) body: RequestOtpBody,
     @Req() request: AuthenticatedRequest,

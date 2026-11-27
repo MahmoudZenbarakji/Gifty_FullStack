@@ -54,7 +54,7 @@ The workspace uses **Turborepo + pnpm** with strict TypeScript end-to-end:
 
 - **`apps/web`, `apps/merchant`, `apps/partner`, `apps/admin`** — Four physically separated Next.js (App Router) applications with distinct origins, cookies, security headers, and `next-intl` Arabic (default RTL) + English (LTR) localization. Splitting origins guarantees admin bundles and routes never leak to customer/merchant/partner clients and enables independent IP allowlisting on `admin.*`.
 - **`apps/api`** — NestJS modular monolith running on the Fastify HTTP adapter. Single-database ACID transactions keep gift-card issuance, partner `Redeem`, and merchant `Deduct` strongly consistent without distributed-transaction complexity.
-- **`apps/worker`** — BullMQ worker service sharing `@gifty/config` and `@gifty/db`, handling outbox event relay, notifications (stubbed until SMS/email accounts exist), expiry sweeps, and daily ledger reconciliation.
+- **`apps/worker`** — BullMQ worker service sharing `@gifty/config` and `@gifty/db`, handling outbox event relay, notifications (SMS through the shared `@gifty/sms` provider; stub until a gateway account exists, email still stubbed), expiry sweeps, and daily ledger reconciliation.
 - **`packages/config` (`@gifty/config`)** — Shared TypeScript/ESLint configs, Zod environment validation, branded integer minor-unit money primitives (`MinorUnits`), auth realms/roles/permissions matrix, and i18n helpers.
 - **`packages/db` (`@gifty/db`)** — Drizzle ORM PostgreSQL 16 schema, forward-only SQL migrations, DB-level append-only triggers, and reusable stubs for double-entry ledger posting, audit logging, idempotency keys, and the transactional outbox.
 - **`packages/ui` (`@gifty/ui`)** — Shared RTL-aware React layout primitives using logical CSS properties.
@@ -109,7 +109,7 @@ CI (`.github/workflows/ci.yml`) validates on every push and pull request:
 ## 5. Phase 2 — Customer Purchase & Partner Cash Flow
 
 ### 5.1 Flow
-1. **Customer** signs in with a phone OTP (`/auth/otp/request`, `/auth/otp/verify`; stub delivery — the code is returned in the response only when `APP_ENV` is `local`/`testing` and `OTP_EXPOSE_DEV_CODE=true`, and is never logged).
+1. **Customer** signs in with a phone OTP (`/auth/otp/request`, `/auth/otp/verify`; delivery goes through `@gifty/sms` — `SMS_PROVIDER=stub` or the generic `http` gateway adapter, see [sms.md](./sms.md); the code is returned in the response only when `APP_ENV` is `local`/`testing` and `OTP_EXPOSE_DEV_CODE=true`, and is never logged).
 2. Customer picks a merchant gift card (`GET /catalog/merchants`) and creates an order (`POST /orders`, `Idempotency-Key`).
 3. Customer pays either by **partner cash** (`POST /orders/:id/pay/partner-cash` → unique payment code + QR, state *Pending*) or via the **stub online provider** (`/pay/online`, simulate success/fail, plus a signed webhook).
 4. **Partner staff** (partner realm, password + mandatory TOTP, scope from `user_roles`) look up the code and press **Redeem** (`POST /partner/payment-codes/:id/redeem`, `Idempotency-Key`).
@@ -131,7 +131,7 @@ CI (`.github/workflows/ci.yml`) validates on every push and pull request:
 `pnpm db:migrate && pnpm db:seed` creates one merchant (`demo-cafe`, fixed amounts 50,000 / 100,000 / 250,000 SYP), one partner (`demo-exchange`) with shop `DAMASCUS-01` and cash caps, a cashier with TOTP, and a customer phone. Credentials are printed by the seed command; it refuses to run outside `local`/`testing`.
 
 ### 5.5 Deferred
-Business-parameter config tables, live PSP + reconciliation polling, browser (Playwright) e2e in CI (the e2e happy path runs at API level), receive/share-a-gift page, PDF/email receipts, partner new-code notifications, QR camera scanning (manual code entry), admin corrections (Phase 4), settlements, customer social login/2FA, and a real SMS provider.
+Business-parameter config tables, live PSP + reconciliation polling, browser (Playwright) e2e in CI (the e2e happy path runs at API level), receive/share-a-gift page, PDF/email receipts, partner new-code notifications, QR camera scanning (manual code entry), admin corrections (Phase 4), settlements, customer social login/2FA. (A vendor-neutral SMS adapter shipped in Phase 6; picking and testing a real vendor is still open.)
 
 ## 6. Phase 3 — Merchant Portal: Card Lookup & Deduct
 

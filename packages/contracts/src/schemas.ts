@@ -11,6 +11,7 @@ export const contactChannelSchema = z.enum(['sms', 'email']);
 export const requestOtpSchema = z.object({
   channel: contactChannelSchema,
   destination: z.string().min(3).max(255),
+  locale: z.enum(['ar', 'en']).optional(),
 });
 export type RequestOtpBody = z.infer<typeof requestOtpSchema>;
 

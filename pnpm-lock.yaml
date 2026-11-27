@@ -82,6 +82,9 @@ importers:
       '@gifty/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@gifty/sms':
+        specifier: workspace:*
+        version: link:../../packages/sms
       '@nestjs/common':
         specifier: ^11.2.12
         version: 11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)
@@ -299,6 +302,9 @@ importers:
       '@gifty/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@gifty/sms':
+        specifier: workspace:*
+        version: link:../../packages/sms
       bullmq:
         specifier: ^5.53.2
         version: 5.81.6
@@ -415,6 +421,28 @@ importers:
         specifier: workspace:*
         version: link:../config
     devDependencies:
+      '@types/node':
+        specifier: ^22.15.0
+        version: 22.20.7
+      eslint:
+        specifier: ^9.39.5
+        version: 9.39.5
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^3.2.7
+        version: 3.2.7(@types/node@22.20.7)(tsx@4.23.15)
+
+  packages/sms:
+    dependencies:
+      zod:
+        specifier: ^3.25.76
+        version: 3.25.76
+    devDependencies:
+      '@gifty/config':
+        specifier: workspace:*
+        version: link:../config
       '@types/node':
         specifier: ^22.15.0
         version: 22.20.7

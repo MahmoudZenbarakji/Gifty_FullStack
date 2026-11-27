@@ -45,6 +45,27 @@ cmd_preflight() {
   if [ "${APP_ENV:-}" = production ] && [ "${OTP_EXPOSE_DEV_CODE:-false}" = true ]; then
     fail "OTP_EXPOSE_DEV_CODE must be false in production"
   fi
+  case "${SMS_PROVIDER:-stub}" in
+    stub)
+      if [ "${APP_ENV:-}" = production ]; then
+        log "preflight WARNING: SMS_PROVIDER=stub with APP_ENV=production, customers cannot receive login codes (docs/sms.md)"
+      fi
+      ;;
+    http)
+      for var in SMS_HTTP_URL SMS_HTTP_API_KEY; do
+        value="${!var:-}"
+        if [ "$var" = SMS_HTTP_API_KEY ] && [ "${SMS_HTTP_AUTH:-bearer}" = none ]; then continue; fi
+        if [ -z "$value" ]; then fail "$var is empty (required when SMS_PROVIDER=http)"; fi
+        case "$value" in *CHANGE_ME* | *change_me*) fail "$var still has a placeholder value" ;; esac
+      done
+      case "${SMS_HTTP_URL:-}" in
+        https://*) ;;
+        http://*) [ "${SMS_HTTP_ALLOW_INSECURE:-false}" = true ] || fail "SMS_HTTP_URL must be https (or set SMS_HTTP_ALLOW_INSECURE=true knowingly)" ;;
+        *) fail "SMS_HTTP_URL must start with https://" ;;
+      esac
+      ;;
+    *) fail "SMS_PROVIDER must be stub or http" ;;
+  esac
   local certs="${GIFTY_CERTS_DIR:-$DEPLOY_DIR/certs}"
   [ -s "$certs/fullchain.pem" ] || fail "TLS certificate missing: $certs/fullchain.pem"
   [ -s "$certs/privkey.pem" ] || fail "TLS key missing: $certs/privkey.pem"

@@ -81,7 +81,29 @@ describe('deployment configuration guard', () => {
   });
 
   it('lets the pre-marketing testing server expose OTP codes while no SMS provider exists', () => {
-    expect(() => loadAppConfig(productionEnv({ APP_ENV: 'testing', OTP_EXPOSE_DEV_CODE: 'true' }))).not.toThrow();
+    const config = loadAppConfig(productionEnv({ APP_ENV: 'testing', OTP_EXPOSE_DEV_CODE: 'true' }));
+    expect(config.sms.provider).toBe('stub');
+    expect(config.exposeDevOtp).toBe(true);
+  });
+
+  it('accepts a production https SMS gateway and refuses unsafe SMS settings', () => {
+    const sms = {
+      SMS_PROVIDER: 'http',
+      SMS_HTTP_URL: 'https://sms.example.sy/api/send',
+      SMS_HTTP_API_KEY: 'gateway-key',
+    };
+    const config = loadAppConfig(productionEnv(sms));
+    expect(config.sms.provider).toBe('http');
+    expect(config.sms.http?.url).toBe('https://sms.example.sy/api/send');
+
+    expect(() => loadAppConfig(productionEnv({ ...sms, SMS_HTTP_URL: 'http://sms.example.sy/send' }))).toThrow(/https/);
+    expect(() => loadAppConfig(productionEnv({ ...sms, SMS_HTTP_API_KEY: '' }))).toThrow(/SMS_HTTP_API_KEY/);
+    expect(() => loadAppConfig(productionEnv({ ...sms, SMS_HTTP_URL: '' }))).toThrow(/SMS_HTTP_URL/);
+    expect(() => loadAppConfig(productionEnv({ SMS_PROVIDER: 'carrier-pigeon' }))).toThrow();
+  });
+
+  it('defaults to the stub provider when no SMS settings are present', () => {
+    expect(loadAppConfig(productionEnv()).sms.provider).toBe('stub');
   });
 });
 

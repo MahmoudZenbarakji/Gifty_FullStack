@@ -65,8 +65,9 @@ Redis-backed counters in [`rate-limiter.ts`](../apps/api/src/common/rate-limiter
 
 | Control | Limit |
 | --- | --- |
-| OTP request per destination | 3 per 10 min |
+| OTP request per destination | 3 per 10 min, 10 per day, 60 s resend cooldown (see [sms.md](./sms.md)) |
 | OTP request per IP | 20 per hour |
+| OTP request, all customers | 300 per hour (SMS cost cap) |
 | OTP verify per destination | 15 per 15 min (OTP also locks after repeated failures) |
 | Staff login per IP (merchant, partner, admin) | 40 per 15 min |
 | Partner login failures per account | locked after 5 failures |
@@ -135,6 +136,6 @@ State at the time of this phase (`pnpm audit`):
 
 ## Out of scope for the pilot (by decision)
 
-Real PSP and SMS/email providers (stubbed), WAF, intrusion detection, multi-host high availability, penetration test.
+Real PSP and email provider (stubbed; the SMS adapter exists but is untested against a real vendor), WAF, intrusion detection, multi-host high availability, penetration test.
 Recommended before real money flows at scale: an external penetration test, a WAF or Cloudflare in front, and a second
 backup location in another jurisdiction.

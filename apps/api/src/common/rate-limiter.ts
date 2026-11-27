@@ -90,6 +90,16 @@ export class RateLimiter {
     }
   }
 
+  /** Releases a claim made with `once` (e.g. when the guarded action failed and may be retried). */
+  async release(key: string): Promise<void> {
+    try {
+      await this.ensureConnected();
+      await this.redis.del(`gifty:once:${key}`);
+    } catch {
+      /* best effort */
+    }
+  }
+
   async reset(key: string): Promise<void> {
     try {
       await this.ensureConnected();
