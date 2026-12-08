@@ -58,13 +58,16 @@ Financial-grade gift card platform built for the **Syria launch market** with fo
    docker compose --profile dev-tools up -d
    ```
 
-3. **Install dependencies, migrate and seed local demo data:**
+3. **Install dependencies, build packages, migrate and seed local demo data:**
 
    ```bash
    pnpm install
+   pnpm build     # packages export dist/; required before db:seed and pnpm dev
    pnpm db:migrate
    pnpm db:seed   # rich demo data + every demo login (refuses outside local/testing)
    ```
+
+   `pnpm demo:totp` builds `@gifty/domain` on demand, so it works after install without a full monorepo build.
 
 4. **Run all apps in development mode:**
 

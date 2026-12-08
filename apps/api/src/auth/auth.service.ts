@@ -293,9 +293,21 @@ export class AuthService {
       return fail('account_not_eligible', user.id);
     }
 
-    const keyBytes = parseHexKey(this.config.secrets.totpEncryptionKey, 'TOTP_ENCRYPTION_KEY');
-    const totpSecret = decryptString(() => keyBytes, user.totpSecretEncrypted);
-    if (!verifyTotp(totpSecret, body.totpCode)) {
+    // Crypto/key failures must not become HTTP 500 after a correct password: treat them like bad TOTP.
+    let totpOk = false;
+    try {
+      const keyBytes = parseHexKey(this.config.secrets.totpEncryptionKey, 'TOTP_ENCRYPTION_KEY');
+      const totpSecret = decryptString(() => keyBytes, user.totpSecretEncrypted);
+      totpOk = verifyTotp(totpSecret, body.totpCode);
+    } catch (error) {
+      this.logger.warn(
+        `Staff TOTP secret unwrap failed for ${realm} user ${user.id}: ${
+          error instanceof Error ? error.message : 'unknown error'
+        }`,
+      );
+      return fail('totp_unwrap_failed', user.id);
+    }
+    if (!totpOk) {
       return fail('bad_totp', user.id);
     }
     if (!(await this.limiter.once(`totp:${user.id}:${body.totpCode}`, 120))) {

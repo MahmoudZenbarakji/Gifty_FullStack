@@ -104,9 +104,11 @@ describe('passwords and TOTP', () => {
     expect(verifyTotp(secret, '287082', 59_000 + 30_000)).toBe(true);
     expect(verifyTotp(secret, '287082', 59_000 + 120_000)).toBe(false);
     expect(verifyTotp(secret, 'abcdef', 59_000)).toBe(false);
+    expect(verifyTotp('@@@not-base32@@@', '287082', 59_000)).toBe(false);
     expect(generateTotpSecret()).toMatch(/^[A-Z2-7]{32}$/);
   });
 });
+
 
 describe('OTP hashing and webhook signatures', () => {
   it('binds OTP hashes to the challenge id', () => {
