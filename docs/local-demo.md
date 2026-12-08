@@ -9,12 +9,15 @@ Everything on this page is **public demo data for local development and testing 
 cp .env.example .env            # first time only
 docker compose up -d            # Postgres 16 + Redis 7 (or run your own)
 pnpm install
+pnpm build                      # workspace packages export `dist/`; needed before db:seed and `pnpm dev`
 pnpm db:migrate
 pnpm db:seed                    # prints every login below; safe to re-run
 pnpm dev                        # api :4000, web :3000, merchant :3001, partner :3002, admin :3003
 ```
 
 `pnpm db:seed` is idempotent: running it again adds nothing and keeps the ledger balanced.
+`pnpm demo:totp` builds `@gifty/domain` on its own first, so it works after `pnpm install` without a full monorepo build.
+Leave `TOTP_ENCRYPTION_KEY` unset locally (or keep the same value you used when seeding). A key that does not match the seed makes staff login fail with **401 Invalid credentials** — never skip TOTP.
 
 ## 2. What the seed creates
 

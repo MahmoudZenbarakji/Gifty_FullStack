@@ -4,6 +4,8 @@ import { demoStaffAccounts, otpauthUri, resolveFixedTotpSecret } from './demo-cr
 /**
  * Prints the current 6-digit authenticator code for every seeded staff account, so local demos need no phone.
  * Uses the same secrets as `pnpm db:seed` (set SEED_FIXED_TOTP_SECRET the same way for both). Local/testing only.
+ *
+ * The `demo:totp` npm script builds `@gifty/domain` first so this works after `pnpm install` without a full monorepo build.
  */
 function main(): void {
   const appEnv = process.env.APP_ENV ?? 'local';

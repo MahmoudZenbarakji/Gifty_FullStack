@@ -68,13 +68,18 @@ export function verifyTotp(
   if (!/^\d{6}$/.test(code)) {
     return false;
   }
-  const given = Buffer.from(code);
-  let matched = false;
-  for (let drift = -window; drift <= window; drift += 1) {
-    const candidate = Buffer.from(totpCode(secretBase32, atMs + drift * 30_000));
-    if (crypto.timingSafeEqual(candidate, given)) {
-      matched = true;
+  try {
+    const given = Buffer.from(code);
+    let matched = false;
+    for (let drift = -window; drift <= window; drift += 1) {
+      const candidate = Buffer.from(totpCode(secretBase32, atMs + drift * 30_000));
+      if (crypto.timingSafeEqual(candidate, given)) {
+        matched = true;
+      }
     }
+    return matched;
+  } catch {
+    // Invalid base32 (or other crypto input errors) are "not a match", never thrown to callers.
+    return false;
   }
-  return matched;
 }
