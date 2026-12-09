@@ -34,7 +34,7 @@ jobs:
       TEST_ENV: ${{ github.workspace }}/ci-test.env
       GIFTY_CERTS_DIR: ${{ github.workspace }}/ci-certs
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Shellcheck deploy scripts
         run: shellcheck -S warning -x deploy/scripts/*.sh deploy/postgres/init/*.sh
@@ -128,7 +128,7 @@ jobs:
       GIFTY_CERTS_DIR: ${{ github.workspace }}/ci-certs
       GIFTY_ACME_DIR: ${{ github.workspace }}/ci-acme
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v4
 
       - name: Generate a throwaway env file and self-signed certificate
