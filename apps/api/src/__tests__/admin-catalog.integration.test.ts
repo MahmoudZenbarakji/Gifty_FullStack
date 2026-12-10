@@ -69,6 +69,8 @@ describe.skipIf(!process.env.DATABASE_URL)('Admin catalog management', () => {
     expect(createdMerchant.body.category).toBe(slug);
     expect(createdMerchant.body.commissionBps).toBe(750);
     expect(createdMerchant.body.branches).toHaveLength(1);
+    expect(createdMerchant.body.branchCount).toBe(1);
+    expect(createdMerchant.body.productCount).toBe(0);
 
     const updatedMerchant = await h.api('PATCH', `/admin/merchants/${createdMerchant.body.id}`, {
       token: ops.token,
@@ -95,6 +97,12 @@ describe.skipIf(!process.env.DATABASE_URL)('Admin catalog management', () => {
     expect(createdProduct.body.fixedAmountsMinor).toEqual(['1000000', '2500000']);
     expect(createdProduct.body.status).toBe('active');
 
+    const listed = await h.api('GET', '/admin/merchants', { token: ops.token });
+    expect(listed.status).toBe(200);
+    const listedMerchant = listed.body.items.find((row: { slug: string }) => row.slug === merchantSlug);
+    expect(listedMerchant?.productCount).toBe(1);
+    expect(listedMerchant?.branchCount).toBe(1);
+
     const disabled = await h.api('PATCH', `/admin/products/${createdProduct.body.id}`, {
       token: ops.token,
       body: { status: 'suspended' },
@@ -111,9 +119,9 @@ describe.skipIf(!process.env.DATABASE_URL)('Admin catalog management', () => {
       body: { status: 'active' },
     });
     const catalogActive = await h.api('GET', '/catalog/merchants');
-    const listed = catalogActive.body.items.find((row: { slug: string }) => row.slug === merchantSlug);
-    expect(listed).toBeTruthy();
-    expect(listed.products.some((product: { id: string }) => product.id === createdProduct.body.id)).toBe(true);
+    const catalogMerchant = catalogActive.body.items.find((row: { slug: string }) => row.slug === merchantSlug);
+    expect(catalogMerchant).toBeTruthy();
+    expect(catalogMerchant.products.some((product: { id: string }) => product.id === createdProduct.body.id)).toBe(true);
 
     const audits = await h.db.db
       .select({ action: auditLogs.action, targetId: auditLogs.targetId })

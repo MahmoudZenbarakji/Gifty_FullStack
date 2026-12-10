@@ -1,5 +1,5 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import { asc, count, desc, eq, sql } from 'drizzle-orm';
+import { asc, count, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { ActorContext } from '@gifty/config';
 import type {
   AdminMerchantDetailDto,
@@ -187,20 +187,30 @@ export class AdminCatalogService {
   }
 
   async listMerchants(): Promise<ListDto<AdminMerchantDto>> {
-    const rows = await this.database.db
-      .select({
-        merchant: merchants,
-        productCount: sql<number>`(select count(*)::int from ${giftCardProducts} p where p.merchant_id = ${merchants.id})`,
-        branchCount: sql<number>`(select count(*)::int from ${merchantBranches} b where b.merchant_id = ${merchants.id})`,
-      })
-      .from(merchants)
-      .orderBy(asc(merchants.displayNameEn));
+    const merchantRows = await this.database.db.select().from(merchants).orderBy(asc(merchants.displayNameEn));
+    if (merchantRows.length === 0) return { items: [] };
+
+    const ids = merchantRows.map((row) => row.id);
+    const [productCounts, branchCounts] = await Promise.all([
+      this.database.db
+        .select({ merchantId: giftCardProducts.merchantId, n: count() })
+        .from(giftCardProducts)
+        .where(inArray(giftCardProducts.merchantId, ids))
+        .groupBy(giftCardProducts.merchantId),
+      this.database.db
+        .select({ merchantId: merchantBranches.merchantId, n: count() })
+        .from(merchantBranches)
+        .where(inArray(merchantBranches.merchantId, ids))
+        .groupBy(merchantBranches.merchantId),
+    ]);
+    const productsBy = new Map(productCounts.map((row) => [row.merchantId, Number(row.n)]));
+    const branchesBy = new Map(branchCounts.map((row) => [row.merchantId, Number(row.n)]));
 
     return {
-      items: rows.map(({ merchant, productCount, branchCount }) =>
+      items: merchantRows.map((merchant) =>
         toMerchantDto(merchant, {
-          productCount: Number(productCount),
-          branchCount: Number(branchCount),
+          productCount: productsBy.get(merchant.id) ?? 0,
+          branchCount: branchesBy.get(merchant.id) ?? 0,
         }),
       ),
     };
