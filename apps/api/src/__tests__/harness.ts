@@ -46,7 +46,7 @@ export interface Harness {
   readonly seed: SeedResult;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- loosely-typed JSON bodies in tests
   api<T = any>(
-    method: 'GET' | 'POST',
+    method: 'GET' | 'POST' | 'PATCH',
     url: string,
     options?: { token?: string; body?: unknown; headers?: Record<string, string>; rawBody?: string },
   ): Promise<ApiResponse<T>>;

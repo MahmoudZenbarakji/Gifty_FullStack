@@ -1,4 +1,4 @@
-import type { MerchantDto } from '@gifty/contracts';
+import type { CatalogCategoryDto, MerchantDto } from '@gifty/contracts';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { AppFrame } from '@/components/AppFrame';
 import { BuyForm } from '@/components/BuyForm';
@@ -14,7 +14,11 @@ export default async function MerchantPage({ params }: { params: Promise<{ local
   const { locale, slug } = await params;
   setRequestLocale(locale);
   const t = await getTranslations();
-  const [session, catalog] = await Promise.all([getSession(), apiGet<{ items: MerchantDto[] }>('/catalog/merchants')]);
+  const [session, catalog, categories] = await Promise.all([
+    getSession(),
+    apiGet<{ items: MerchantDto[] }>('/catalog/merchants'),
+    apiGet<{ items: CatalogCategoryDto[] }>('/catalog/categories'),
+  ]);
   const merchant = catalog.data?.items.find((item) => item.slug === slug);
   const ar = locale === 'ar';
   const signedIn = Boolean(session);
@@ -32,7 +36,10 @@ export default async function MerchantPage({ params }: { params: Promise<{ local
   }
 
   const name = ar ? merchant.displayNameAr : merchant.displayNameEn;
-  const category = merchant.category && t.has(`categories.${merchant.category}`) ? t(`categories.${merchant.category}`) : null;
+  const categoryRow = merchant.category
+    ? categories.data?.items.find((item) => item.slug === merchant.category)
+    : undefined;
+  const category = categoryRow ? (ar ? categoryRow.nameAr : categoryRow.nameEn) : merchant.category;
 
   const hero = (
     <section className="gw-merchant-hero" style={brandVars(merchant.brandColor, merchant.slug)}>

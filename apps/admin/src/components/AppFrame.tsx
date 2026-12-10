@@ -5,7 +5,16 @@ import type { ReactNode } from 'react';
 import { Link } from '@/i18n/navigation';
 import { LogoutButton } from './LogoutButton';
 
-type AdminNavKey = 'overview' | 'approvals' | 'cards' | 'customers' | 'orders' | 'settlements' | 'audit';
+type AdminNavKey =
+  | 'overview'
+  | 'merchants'
+  | 'categories'
+  | 'approvals'
+  | 'cards'
+  | 'customers'
+  | 'orders'
+  | 'settlements'
+  | 'audit';
 
 export async function AppFrame({
   locale,
@@ -26,6 +35,7 @@ export async function AppFrame({
 }) {
   const t = await getTranslations();
   const nextLocale = locale === 'ar' ? 'en' : 'ar';
+  const canManageCatalog = Boolean(session?.permissions.includes('admin:tenants:manage'));
 
   const navLink = (key: AdminNavKey, href: string) => (
     <Link className="gifty-nav-link" href={href} aria-current={active === key ? 'page' : undefined}>
@@ -49,6 +59,10 @@ export async function AppFrame({
         session ? (
           <nav className="gifty-subnav" aria-label="admin">
             {navLink('overview', '/')}
+            {canManageCatalog || session.permissions.includes('admin:dashboard:read')
+              ? navLink('merchants', '/merchants')
+              : null}
+            {canManageCatalog ? navLink('categories', '/categories') : null}
             {navLink('approvals', '/approvals')}
             {navLink('cards', '/cards')}
             {navLink('customers', '/customers')}

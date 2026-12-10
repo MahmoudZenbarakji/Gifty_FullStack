@@ -1,4 +1,4 @@
-import type { MerchantDto, PartnerShopDto } from '@gifty/contracts';
+import type { CatalogCategoryDto, MerchantDto, PartnerShopDto } from '@gifty/contracts';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { AppFrame } from '@/components/AppFrame';
 import { Catalog, type CatalogItem } from '@/components/Catalog';
@@ -22,14 +22,19 @@ export default async function CustomerHomePage({ params }: { params: Promise<{ l
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations();
-  const [session, catalog, shops] = await Promise.all([
+  const [session, catalog, categories, shops] = await Promise.all([
     getSession(),
     apiGet<{ items: MerchantDto[] }>('/catalog/merchants'),
+    apiGet<{ items: CatalogCategoryDto[] }>('/catalog/categories'),
     apiGet<{ items: PartnerShopDto[] }>('/catalog/partner-shops'),
   ]);
   const merchants = catalog.data?.items ?? [];
   const shopList = shops.data?.items ?? [];
   const ar = locale === 'ar';
+  const categoryLabels = (categories.data?.items ?? []).map((category) => ({
+    slug: category.slug,
+    label: ar ? category.nameAr : category.nameEn,
+  }));
 
   const items: CatalogItem[] = merchants.map((merchant) => {
     const lowest = lowestAmountMinor(merchant);
@@ -105,7 +110,11 @@ export default async function CustomerHomePage({ params }: { params: Promise<{ l
           <h2>{t('home.catalogTitle')}</h2>
           <p>{t('home.catalogSubtitle')}</p>
         </div>
-        {items.length === 0 ? <p className="gw-empty">{t('home.empty')}</p> : <Catalog items={items} />}
+        {items.length === 0 ? (
+          <p className="gw-empty">{t('home.empty')}</p>
+        ) : (
+          <Catalog items={items} categories={categoryLabels} />
+        )}
       </section>
 
       <section className="gw-how">

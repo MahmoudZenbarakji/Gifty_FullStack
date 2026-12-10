@@ -18,6 +18,16 @@ export interface ProductDto {
   readonly validityDays: number;
 }
 
+/** Public / admin category labels for customer catalog filters. */
+export interface CatalogCategoryDto {
+  readonly id: string;
+  readonly slug: string;
+  readonly nameAr: string;
+  readonly nameEn: string;
+  readonly sortOrder: number;
+  readonly status: 'active' | 'suspended' | 'contract_ended';
+}
+
 export interface MerchantDto {
   readonly id: string;
   readonly slug: string;
