@@ -214,11 +214,6 @@ export interface AdminMerchantDto {
   readonly branchCount: number;
 }
 
-export interface AdminMerchantDetailDto extends AdminMerchantDto {
-  readonly branches: readonly AdminMerchantBranchDto[];
-  readonly products: readonly AdminProductDto[];
-}
-
 export interface AdminProductDto {
   readonly id: string;
   readonly merchantId: string;
@@ -235,4 +230,67 @@ export interface AdminProductDto {
   readonly status: 'active' | 'suspended' | 'contract_ended';
   readonly createdAt: string;
   readonly updatedAt: string;
+}
+
+export type StaffUserStatus = 'active' | 'suspended';
+
+export interface AdminStaffUserDto {
+  readonly id: string;
+  readonly email: string;
+  readonly displayName: string | null;
+  readonly role: string;
+  readonly status: StaffUserStatus;
+  readonly totpEnabled: boolean;
+  readonly merchantId: string | null;
+  readonly branchId: string | null;
+  readonly partnerId: string | null;
+  readonly shopId: string | null;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+/** One-time credentials returned only on create / reset. Never stored or re-fetched. */
+export interface AdminStaffCredentialsDto extends AdminStaffUserDto {
+  readonly password: string;
+  readonly totpSecret: string;
+  readonly otpauthUri: string;
+}
+
+export interface AdminPartnerShopDto {
+  readonly id: string;
+  readonly code: string;
+  readonly nameAr: string;
+  readonly nameEn: string;
+  readonly city: string;
+  readonly address: string | null;
+  readonly openingHours: string | null;
+  readonly status: 'active' | 'suspended' | 'contract_ended';
+}
+
+export interface AdminPartnerDto {
+  readonly id: string;
+  readonly slug: string;
+  readonly legalName: string;
+  readonly displayNameAr: string;
+  readonly displayNameEn: string;
+  readonly currencyCode: string;
+  readonly dailyCashLimitMinor: string;
+  readonly totalCashLimitMinor: string;
+  readonly commissionBps: number;
+  readonly status: 'active' | 'suspended' | 'contract_ended';
+  readonly createdAt: string;
+  readonly updatedAt: string;
+  readonly shopCount: number;
+  readonly staffCount: number;
+}
+
+export interface AdminPartnerDetailDto extends AdminPartnerDto {
+  readonly shops: readonly AdminPartnerShopDto[];
+  readonly staff: readonly AdminStaffUserDto[];
+}
+
+export interface AdminMerchantDetailDto extends AdminMerchantDto {
+  readonly branches: readonly AdminMerchantBranchDto[];
+  readonly products: readonly AdminProductDto[];
+  readonly staff: readonly AdminStaffUserDto[];
 }

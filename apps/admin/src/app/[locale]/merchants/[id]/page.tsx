@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { AppFrame } from '@/components/AppFrame';
 import { MerchantEditForm } from '@/components/MerchantEditForm';
 import { ProductManager } from '@/components/ProductManager';
+import { StaffManager } from '@/components/StaffManager';
 import { Link, redirect } from '@/i18n/navigation';
 import { apiGet, can, getSession } from '@/lib/server';
 
@@ -72,6 +73,16 @@ export default async function MerchantDetailPage({
           <ProductManager
             merchantId={merchant.id}
             products={merchant.products}
+            canManage={canManage}
+            locale={locale}
+          />
+        </SurfaceCard>
+        <SurfaceCard title={t('staffForm.title')} badge={{ label: String(merchant.staff.length), tone: 'ok' }}>
+          <StaffManager
+            kind="merchant"
+            tenantId={merchant.id}
+            staff={merchant.staff}
+            branches={merchant.branches}
             canManage={canManage}
             locale={locale}
           />

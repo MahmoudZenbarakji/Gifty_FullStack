@@ -3,13 +3,13 @@ import { SESSION_COOKIE, apiBaseUrl } from './server';
 
 const UUID = '[0-9a-f-]{36}';
 const ALLOWED_GET = new RegExp(
-  `^admin/((me|overview|customers|cards|orders|audit-logs|approvals|settlements|settlements/preview|reports/settlements|reports/settlements\\.csv|categories|merchants)|cards/${UUID}|approvals/${UUID}|settlements/${UUID}|settlements/${UUID}/items\\.csv|merchants/${UUID})$`,
+  `^admin/((me|overview|customers|cards|orders|audit-logs|approvals|settlements|settlements/preview|reports/settlements|reports/settlements\\.csv|categories|merchants|partners)|cards/${UUID}|approvals/${UUID}|settlements/${UUID}|settlements/${UUID}/items\\.csv|merchants/${UUID}|partners/${UUID})$`,
 );
 const ALLOWED_POST = new RegExp(
-  `^admin/(cards/search|approvals|approvals/${UUID}/(approve|reject|cancel)|settlements|settlements/${UUID}/(approve|reject|cancel|mark-settled)|categories|merchants|merchants/${UUID}/products)$`,
+  `^admin/(cards/search|approvals|approvals/${UUID}/(approve|reject|cancel)|settlements|settlements/${UUID}/(approve|reject|cancel|mark-settled)|categories|merchants|partners|merchants/${UUID}/products|merchants/${UUID}/staff|partners/${UUID}/staff|staff/${UUID}/reset-credentials)$`,
 );
 const ALLOWED_PATCH = new RegExp(
-  `^admin/(categories/${UUID}|merchants/${UUID}|products/${UUID})$`,
+  `^admin/(categories/${UUID}|merchants/${UUID}|products/${UUID}|partners/${UUID}|staff/${UUID})$`,
 );
 
 /**

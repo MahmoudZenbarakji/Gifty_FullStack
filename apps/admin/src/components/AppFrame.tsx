@@ -8,6 +8,7 @@ import { LogoutButton } from './LogoutButton';
 type AdminNavKey =
   | 'overview'
   | 'merchants'
+  | 'partners'
   | 'categories'
   | 'approvals'
   | 'cards'
@@ -61,6 +62,9 @@ export async function AppFrame({
             {navLink('overview', '/')}
             {canManageCatalog || session.permissions.includes('admin:dashboard:read')
               ? navLink('merchants', '/merchants')
+              : null}
+            {canManageCatalog || session.permissions.includes('admin:dashboard:read')
+              ? navLink('partners', '/partners')
               : null}
             {canManageCatalog ? navLink('categories', '/categories') : null}
             {navLink('approvals', '/approvals')}
