@@ -34,7 +34,7 @@ export default async function OrdersPage({
   const pick = (ar: string, en: string) => (locale === 'ar' ? ar : en);
 
   return (
-    <AppFrame locale={locale} session={session} title={t('orders.title')} subtitle={t('orders.subtitle')} switchPath="/orders">
+    <AppFrame locale={locale} session={session} title={t('orders.title')} subtitle={t('orders.subtitle')} switchPath="/orders" active="orders">
       <div className="gifty-wide gifty-stack">
         <div className="gifty-chips" role="group">
           <Link className="gifty-chip" aria-pressed={!status} href={{ pathname: '/orders', query: customerId ? { customerId } : {} }}>

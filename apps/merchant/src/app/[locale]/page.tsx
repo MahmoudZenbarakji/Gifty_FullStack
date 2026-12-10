@@ -16,9 +16,9 @@ export default async function MerchantHomePage({ params }: { params: Promise<{ l
   const pick = (ar?: string | null, en?: string | null) => (locale === 'ar' ? ar : en) ?? '';
 
   return session ? (
-    <AppFrame locale={locale} signedIn title={deduct('title')} subtitle={deduct('subtitle')}>
-      <SurfaceCard title={deduct('lookup')}>
-        <p className="gifty-muted" data-testid="staff-scope">
+    <AppFrame locale={locale} signedIn title={deduct('title')} subtitle={deduct('subtitle')} active="deduct">
+      <SurfaceCard title={deduct('lookup')} className="gifty-wide">
+        <p className="gifty-scope-line" data-testid="staff-scope">
           {session.displayName} · {pick(session.merchantNameAr, session.merchantNameEn)}
           {session.branchId ? ` · ${pick(session.branchNameAr, session.branchNameEn)}` : ` · ${deduct('allBranches')}`}
         </p>

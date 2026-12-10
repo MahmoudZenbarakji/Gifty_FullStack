@@ -23,7 +23,7 @@ export default async function NewSettlementPage({ params }: { params: Promise<{ 
   ];
 
   return (
-    <AppFrame locale={locale} session={session} title={t('settlements.newTitle')} subtitle={t('settlements.newSubtitle')} switchPath="/settlements/new">
+    <AppFrame locale={locale} session={session} title={t('settlements.newTitle')} subtitle={t('settlements.newSubtitle')} switchPath="/settlements/new" active="settlements">
       <SurfaceCard title={t('settlements.proposal')} badge={{ label: 'Maker-Checker', tone: 'restricted' }}>
         <SettlementProposalForm subjects={options} locale={locale} />
       </SurfaceCard>

@@ -69,7 +69,7 @@ export default async function MerchantReportsPage({
   const report = summary.data;
 
   return (
-    <AppFrame locale={locale} signedIn title={t('title')} subtitle={t('subtitle')} switchPath="/reports">
+    <AppFrame locale={locale} signedIn title={t('title')} subtitle={t('subtitle')} switchPath="/reports" active="reports">
       <div className="gifty-wide gifty-stack">
         <form method="get" className="gifty-stack" data-testid="report-filter">
           <div className="gifty-field">

@@ -28,7 +28,7 @@ export default async function ApprovalsPage({
   const result = await apiGet<ApprovalListDto>(`/admin/approvals?status=${status}`);
 
   return (
-    <AppFrame locale={locale} session={session} title={t('approvals.title')} subtitle={t('approvals.subtitle')} switchPath="/approvals">
+    <AppFrame locale={locale} session={session} title={t('approvals.title')} subtitle={t('approvals.subtitle')} switchPath="/approvals" active="approvals">
       <div className="gifty-wide gifty-stack">
         <div className="gifty-chips" role="group">
           {FILTERS.map((filter) => (

@@ -82,7 +82,7 @@ export default async function SettlementReportPage({
   const report = result.data;
 
   return (
-    <AppFrame locale={locale} session={session} title={t('settlementReport.title')} subtitle={t('settlementReport.subtitle')} switchPath="/settlements/report">
+    <AppFrame locale={locale} session={session} title={t('settlementReport.title')} subtitle={t('settlementReport.subtitle')} switchPath="/settlements/report" active="settlements">
       <div className="gifty-wide gifty-stack">
         <form method="get" className="gifty-stack" data-testid="report-filter">
           <div className="gifty-field">

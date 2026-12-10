@@ -44,6 +44,7 @@ export default async function CardPage({ params }: { params: Promise<{ locale: s
       title={t('card.title', { code: `\u2066${card.maskedCode}\u2069` })}
       subtitle={`${pick(card.merchantNameAr, card.merchantNameEn)} · ${card.ownerMaskedName}`}
       switchPath={`/cards/${card.id}`}
+      active="cards"
     >
       <SurfaceCard title={t('card.summary')} badge={{ label: t(`cardStatuses.${card.status}`), tone: card.status === 'voided' || card.status === 'blocked' ? 'restricted' : 'ok' }}>
         <p className="gifty-amount" data-testid="card-balance">

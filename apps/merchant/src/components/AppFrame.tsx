@@ -11,6 +11,7 @@ export async function AppFrame({
   title,
   subtitle,
   switchPath = '',
+  active,
   children,
 }: {
   locale: string;
@@ -18,12 +19,19 @@ export async function AppFrame({
   title: string;
   subtitle: string;
   switchPath?: string;
+  active?: 'deduct' | 'transactions' | 'reports';
   children: ReactNode;
 }) {
   const t = await getTranslations();
   const nextLocale = locale === 'ar' ? 'en' : 'ar';
   const session = signedIn ? await getSession() : null;
   const canReport = session !== null && session.role !== 'merchant_cashier';
+
+  const navLink = (key: 'deduct' | 'transactions' | 'reports', href: '/' | '/transactions' | '/reports') => (
+    <Link className="gifty-nav-link" href={href} aria-current={active === key ? 'page' : undefined}>
+      {t(`nav.${key}`)}
+    </Link>
+  );
 
   return (
     <SurfaceShell
@@ -36,12 +44,13 @@ export async function AppFrame({
       subtitle={subtitle}
       footerNote={t('footer')}
       footerMeta={t('footerMeta')}
+      variant={signedIn ? 'workspace' : 'auth'}
       nav={
         signedIn ? (
           <>
-            <Link className="gifty-locale-link" href="/">{t('nav.deduct')}</Link>
-            <Link className="gifty-locale-link" href="/transactions">{t('nav.transactions')}</Link>
-            {canReport ? <Link className="gifty-locale-link" href="/reports">{t('nav.reports')}</Link> : null}
+            {navLink('deduct', '/')}
+            {navLink('transactions', '/transactions')}
+            {canReport ? navLink('reports', '/reports') : null}
             <LogoutButton />
           </>
         ) : null

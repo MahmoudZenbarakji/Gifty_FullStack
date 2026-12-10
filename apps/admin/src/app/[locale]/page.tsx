@@ -34,9 +34,9 @@ export default async function AdminHomePage({ params }: { params: Promise<{ loca
   const rules = t.raw('overview.rules') as string[];
 
   return (
-    <AppFrame locale={locale} session={session} title={t('overview.title')} subtitle={t('overview.subtitle')}>
+    <AppFrame locale={locale} session={session} title={t('overview.title')} subtitle={t('overview.subtitle')} active="overview">
       {data ? (
-        <div className="gifty-wide gifty-stack">
+        <div className="gifty-wide gifty-stack gifty-enter">
           <div className="gifty-kpis" data-testid="kpis">
             {(
               [
@@ -47,8 +47,8 @@ export default async function AdminHomePage({ params }: { params: Promise<{ loca
                 ['ordersPending', data.ordersPending],
                 ['pendingApprovals', data.pendingApprovals],
               ] as const
-            ).map(([key, value]) => (
-              <div key={key} className="gifty-kpi">
+            ).map(([key, value], index) => (
+              <div key={key} className="gifty-kpi gifty-enter" style={{ ['--i' as string]: index }}>
                 <span className="gifty-muted">{t(`overview.${key}`)}</span>
                 <strong data-testid={`kpi-${key}`}>{value.toLocaleString(locale === 'ar' ? 'ar-SY' : 'en-US')}</strong>
               </div>
@@ -85,7 +85,7 @@ export default async function AdminHomePage({ params }: { params: Promise<{ loca
       ) : null}
 
       <SurfaceCard title={t('overview.rulesTitle')} badge={{ label: 'Maker-Checker', tone: 'restricted' }}>
-        <ul>
+        <ul className="gifty-stack" style={{ gap: '0.45rem', margin: 0, paddingInlineStart: '1.1rem' }}>
           {rules.map((rule) => (
             <li key={rule}>{rule}</li>
           ))}
@@ -100,7 +100,9 @@ export default async function AdminHomePage({ params }: { params: Promise<{ loca
             <p className="gifty-muted">{t('overview.none')}</p>
           )}
           <p>
-            <Link href="/approvals">{t('overview.viewAll')}</Link>
+            <Link className="gifty-btn gifty-btn--secondary" href="/approvals">
+              {t('overview.viewAll')}
+            </Link>
           </p>
         </SurfaceCard>
       </div>

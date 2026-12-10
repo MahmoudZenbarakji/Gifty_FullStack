@@ -1,18 +1,38 @@
+/* GIFTY staff surfaces — calm teal/gold tools UI (merchant, partner, admin).
+   Customer web layers its own brand CSS on top; staff apps use these tokens directly. */
+
 :root {
-  --gifty-bg: #f8fafc;
+  --gifty-font-display: 'Reem Kufi Variable', 'Readex Pro Variable', 'Segoe UI', sans-serif;
+  --gifty-font-body: 'Readex Pro Variable', 'Reem Kufi Variable', 'Segoe UI', sans-serif;
+
+  --gifty-ink: #06262b;
+  --gifty-ink-soft: #0a3c40;
+  --gifty-teal: #0f7c77;
+  --gifty-teal-deep: #0b5f63;
+  --gifty-gold: #d9a441;
+  --gifty-gold-deep: #b8841c;
+
+  --gifty-bg: #eef4f3;
   --gifty-surface: #ffffff;
-  --gifty-border: #e2e8f0;
-  --gifty-text: #0f172a;
-  --gifty-muted: #475569;
-  --gifty-accent: #0f766e;
-  --gifty-accent-soft: #ccfbf1;
-  --gifty-warn-bg: #fef3c7;
-  --gifty-warn-text: #92400e;
-  --gifty-danger-bg: #fee2e2;
-  --gifty-danger-text: #991b1b;
-  --gifty-info-bg: #e0f2fe;
-  --gifty-info-text: #075985;
-  --gifty-radius: 12px;
+  --gifty-surface-soft: #f4f9f8;
+  --gifty-border: #d5e3e1;
+  --gifty-text: #0c2124;
+  --gifty-muted: #53686b;
+  --gifty-accent: var(--gifty-teal);
+  --gifty-accent-soft: #d5f0ed;
+
+  --gifty-warn-bg: #f8efd6;
+  --gifty-warn-text: #7a5a10;
+  --gifty-danger-bg: #f8e4e1;
+  --gifty-danger-text: #8f2f26;
+  --gifty-info-bg: #dceef5;
+  --gifty-info-text: #0f5570;
+
+  --gifty-radius: 14px;
+  --gifty-radius-sm: 10px;
+  --gifty-shadow: 0 1px 2px rgb(6 38 43 / 5%), 0 12px 28px -16px rgb(6 38 43 / 18%);
+  --gifty-ease: cubic-bezier(0.22, 0.8, 0.24, 1);
+  --gifty-header-h: 64px;
 }
 
 * {
@@ -25,15 +45,83 @@ body {
   padding: 0;
   background-color: var(--gifty-bg);
   color: var(--gifty-text);
-  font-family:
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    Tahoma,
-    Arial,
-    sans-serif;
-  line-height: 1.6;
+  font-family: var(--gifty-font-body);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
 }
+
+body {
+  background:
+    radial-gradient(980px 460px at 100% -8%, rgb(15 124 119 / 12%), transparent 58%),
+    radial-gradient(820px 420px at -8% 28%, rgb(217 164 65 / 10%), transparent 55%),
+    linear-gradient(180deg, #f3f8f7 0%, var(--gifty-bg) 42%, #e8f0ef 100%);
+  background-attachment: fixed;
+  min-block-size: 100vh;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--gifty-font-display);
+  font-weight: 650;
+  letter-spacing: 0;
+  line-height: 1.25;
+  margin: 0;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid rgb(217 164 65 / 55%);
+  outline-offset: 2px;
+}
+
+@keyframes gifty-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes gifty-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.gifty-enter {
+  animation: gifty-rise 0.55s var(--gifty-ease) both;
+  animation-delay: calc(var(--i, 0) * 55ms);
+}
+
+.gifty-panel-enter {
+  animation: gifty-panel-in 0.45s var(--gifty-ease) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---- Shell ---- */
 
 .gifty-shell {
   min-height: 100vh;
@@ -42,98 +130,157 @@ body {
 }
 
 .gifty-header {
-  background: var(--gifty-surface);
-  border-bottom: 1px solid var(--gifty-border);
-  padding-block: 1rem;
-  padding-inline: 1.5rem;
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 30;
+  background: rgb(6 38 43 / 90%);
+  backdrop-filter: blur(14px) saturate(130%);
+  -webkit-backdrop-filter: blur(14px) saturate(130%);
+  color: #f3faf8;
+  border-block-end: 1px solid rgb(255 255 255 / 8%);
 }
 
 .gifty-header-inner {
-  max-width: 1040px;
+  max-width: 1180px;
   margin-inline: auto;
+  min-block-size: var(--gifty-header-h);
+  padding-inline: 1.25rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
   flex-wrap: wrap;
+  padding-block: 0.55rem;
 }
 
 .gifty-brand {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.7rem;
+  min-inline-size: 0;
 }
 
 .gifty-logo {
-  font-weight: 800;
-  font-size: 1.125rem;
-  letter-spacing: 0.04em;
-  color: var(--gifty-accent);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-family: var(--gifty-font-display);
+  font-weight: 700;
+  font-size: 1.4rem;
+  letter-spacing: 0.06em;
+  color: #fff;
+  text-decoration: none;
+}
+
+.gifty-logo-mark {
+  inline-size: 0.72rem;
+  block-size: 0.72rem;
+  border-radius: 3px;
+  background: var(--gifty-gold);
+  transform: rotate(45deg);
+  box-shadow: 0 0 0 3px rgb(217 164 65 / 22%);
+  transition: transform 0.45s var(--gifty-ease);
+}
+
+.gifty-logo:hover .gifty-logo-mark {
+  transform: rotate(225deg) scale(1.08);
 }
 
 .gifty-nav-actions {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.35rem 0.55rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
+.gifty-nav-link,
 .gifty-locale-link {
   display: inline-flex;
   align-items: center;
-  padding-block: 0.375rem;
+  padding-block: 0.4rem;
   padding-inline: 0.75rem;
-  border-radius: 8px;
-  border: 1px solid var(--gifty-border);
-  color: var(--gifty-text);
+  border-radius: var(--gifty-radius-sm);
+  border: 1px solid transparent;
+  color: rgb(243 250 248 / 82%);
   text-decoration: none;
-  font-size: 0.875rem;
+  font-size: 0.9rem;
   font-weight: 600;
-  background: var(--gifty-surface);
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  transition:
+    color 0.2s var(--gifty-ease),
+    background 0.2s var(--gifty-ease),
+    border-color 0.2s var(--gifty-ease),
+    transform 0.2s var(--gifty-ease);
 }
 
+.gifty-nav-link:hover,
 .gifty-locale-link:hover {
-  border-color: var(--gifty-accent);
-  color: var(--gifty-accent);
+  color: #fff;
+  background: rgb(255 255 255 / 10%);
+  transform: translateY(-1px);
+}
+
+.gifty-nav-link[aria-current='page'] {
+  color: #fff;
+  background: rgb(255 255 255 / 12%);
+  border-color: rgb(217 164 65 / 35%);
+}
+
+.gifty-locale-link {
+  border-color: rgb(255 255 255 / 22%);
 }
 
 .gifty-main {
   flex: 1;
   width: 100%;
-  max-width: 1040px;
+  max-width: 1180px;
   margin-inline: auto;
-  padding-block: 2rem;
-  padding-inline: 1.5rem;
+  padding-block: 1.75rem 2.5rem;
+  padding-inline: 1.25rem;
+}
+
+.gifty-shell--auth .gifty-main {
+  display: grid;
+  align-content: center;
+  max-width: 520px;
+  padding-block: 2.5rem;
 }
 
 .gifty-hero {
-  margin-bottom: 1.75rem;
+  margin-bottom: 1.35rem;
   text-align: start;
 }
 
 .gifty-hero h1 {
-  margin: 0 0 0.5rem 0;
-  font-size: 1.875rem;
-  line-height: 1.25;
+  margin: 0 0 0.4rem 0;
+  font-size: clamp(1.55rem, 2.4vw, 1.95rem);
+  color: var(--gifty-ink);
 }
 
 .gifty-hero p {
   margin: 0;
   color: var(--gifty-muted);
-  max-width: 68ch;
+  max-width: 62ch;
+  font-size: 0.98rem;
 }
 
 .gifty-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 1.25rem;
+  gap: 1.1rem;
 }
 
 .gifty-card {
   background: var(--gifty-surface);
   border: 1px solid var(--gifty-border);
   border-radius: var(--gifty-radius);
-  padding: 1.25rem;
+  padding: 1.2rem 1.25rem;
   text-align: start;
+  box-shadow: var(--gifty-shadow);
+  animation: gifty-panel-in 0.45s var(--gifty-ease) both;
 }
 
 .gifty-card-header {
@@ -141,13 +288,15 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  margin-bottom: 0.75rem;
+  margin-bottom: 0.85rem;
 }
 
 .gifty-card-title {
   margin: 0;
   font-size: 1.05rem;
   font-weight: 700;
+  font-family: var(--gifty-font-display);
+  color: var(--gifty-ink);
 }
 
 .gifty-card-body {
@@ -158,17 +307,18 @@ body {
 .gifty-badge {
   display: inline-flex;
   align-items: center;
-  padding-block: 0.2rem;
-  padding-inline: 0.6rem;
-  border-radius: 999px;
-  font-size: 0.75rem;
+  padding-block: 0.18rem;
+  padding-inline: 0.55rem;
+  border-radius: 7px;
+  font-size: 0.72rem;
   font-weight: 700;
   white-space: nowrap;
+  letter-spacing: 0.02em;
 }
 
 .gifty-badge--ok {
   background: var(--gifty-accent-soft);
-  color: var(--gifty-accent);
+  color: var(--gifty-teal-deep);
 }
 
 .gifty-badge--stub {
@@ -190,15 +340,15 @@ body {
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 0.5rem;
+  gap: 0.45rem;
 }
 
 .gifty-kv-row {
   display: flex;
   justify-content: space-between;
   gap: 1rem;
-  padding-block: 0.35rem;
-  border-bottom: 1px dashed var(--gifty-border);
+  padding-block: 0.4rem;
+  border-bottom: 1px solid rgb(213 227 225 / 70%);
   font-size: 0.875rem;
 }
 
@@ -214,20 +364,21 @@ body {
 .gifty-kv-row dd {
   margin: 0;
   color: var(--gifty-text);
-  font-weight: 600;
+  font-weight: 650;
   text-align: end;
 }
 
 .gifty-footer {
   border-top: 1px solid var(--gifty-border);
   padding-block: 1rem;
-  padding-inline: 1.5rem;
+  padding-inline: 1.25rem;
   color: var(--gifty-muted);
   font-size: 0.8125rem;
+  background: rgb(255 255 255 / 45%);
 }
 
 .gifty-footer-inner {
-  max-width: 1040px;
+  max-width: 1180px;
   margin-inline: auto;
   display: flex;
   justify-content: space-between;
@@ -235,7 +386,8 @@ body {
   flex-wrap: wrap;
 }
 
-/* ---- Forms, actions and data display (Phase 2) ---- */
+/* ---- Forms, actions and data display ---- */
+
 .gifty-stack {
   display: grid;
   gap: 1rem;
@@ -249,27 +401,35 @@ body {
 
 .gifty-field label {
   font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--gifty-text);
+  font-weight: 650;
+  color: var(--gifty-ink-soft);
 }
 
 .gifty-input {
   width: 100%;
-  padding-block: 0.6rem;
-  padding-inline: 0.75rem;
+  padding-block: 0.65rem;
+  padding-inline: 0.8rem;
   border: 1px solid var(--gifty-border);
-  border-radius: 8px;
+  border-radius: var(--gifty-radius-sm);
   font: inherit;
   background: var(--gifty-surface);
   color: var(--gifty-text);
+  transition:
+    border-color 0.2s var(--gifty-ease),
+    box-shadow 0.2s var(--gifty-ease);
+}
+
+.gifty-input:hover {
+  border-color: rgb(15 124 119 / 35%);
 }
 
 .gifty-input:focus-visible,
 .gifty-btn:focus-visible,
-.gifty-locale-link:focus-visible {
-  outline: 3px solid var(--gifty-accent-soft);
+.gifty-locale-link:focus-visible,
+.gifty-nav-link:focus-visible {
+  outline: 3px solid rgb(217 164 65 / 45%);
   outline-offset: 1px;
-  border-color: var(--gifty-accent);
+  border-color: var(--gifty-teal);
 }
 
 .gifty-btn {
@@ -277,35 +437,49 @@ body {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  padding-block: 0.65rem;
-  padding-inline: 1.1rem;
-  border-radius: 8px;
-  border: 1px solid var(--gifty-accent);
-  background: var(--gifty-accent);
+  padding-block: 0.68rem;
+  padding-inline: 1.15rem;
+  border-radius: var(--gifty-radius-sm);
+  border: 1px solid var(--gifty-teal-deep);
+  background: linear-gradient(180deg, #149089 0%, var(--gifty-teal-deep) 100%);
   color: #ffffff;
   font: inherit;
   font-weight: 700;
   cursor: pointer;
   text-decoration: none;
+  transition:
+    transform 0.2s var(--gifty-ease),
+    filter 0.2s var(--gifty-ease),
+    box-shadow 0.2s var(--gifty-ease);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 18%) inset;
 }
 
 .gifty-btn:hover:not(:disabled) {
-  filter: brightness(1.08);
+  filter: brightness(1.06);
+  transform: translateY(-1px);
 }
 
 .gifty-btn:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+  transform: none;
 }
 
 .gifty-btn--secondary {
   background: var(--gifty-surface);
-  color: var(--gifty-accent);
+  color: var(--gifty-teal-deep);
+  border-color: rgb(15 124 119 / 35%);
+  box-shadow: none;
+}
+
+.gifty-btn--secondary:hover:not(:disabled) {
+  background: var(--gifty-accent-soft);
+  filter: none;
 }
 
 .gifty-btn--danger {
-  background: #b91c1c;
-  border-color: #b91c1c;
+  background: #a52e26;
+  border-color: #8f2f26;
 }
 
 .gifty-btn--block {
@@ -322,7 +496,7 @@ body {
 .gifty-alert {
   padding-block: 0.7rem;
   padding-inline: 0.9rem;
-  border-radius: 8px;
+  border-radius: var(--gifty-radius-sm);
   font-size: 0.9rem;
   text-align: start;
 }
@@ -334,7 +508,7 @@ body {
 
 .gifty-alert--success {
   background: var(--gifty-accent-soft);
-  color: var(--gifty-accent);
+  color: var(--gifty-teal-deep);
 }
 
 .gifty-alert--info {
@@ -347,7 +521,7 @@ body {
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 0.75rem;
+  gap: 0.65rem;
 }
 
 .gifty-list-item {
@@ -361,17 +535,22 @@ body {
   border-radius: var(--gifty-radius);
   color: var(--gifty-text);
   text-decoration: none;
+  transition:
+    border-color 0.2s var(--gifty-ease),
+    transform 0.2s var(--gifty-ease);
 }
 
 a.gifty-list-item:hover {
-  border-color: var(--gifty-accent);
+  border-color: var(--gifty-teal);
+  transform: translateY(-1px);
 }
 
 .gifty-amount {
   font-size: 1.5rem;
   font-weight: 800;
-  color: var(--gifty-text);
+  color: var(--gifty-ink);
   font-variant-numeric: tabular-nums;
+  font-family: var(--gifty-font-display);
 }
 
 .gifty-code {
@@ -392,7 +571,7 @@ a.gifty-list-item:hover {
   height: 220px;
   image-rendering: pixelated;
   border: 1px solid var(--gifty-border);
-  border-radius: 8px;
+  border-radius: var(--gifty-radius-sm);
   padding: 8px;
   background: #ffffff;
 }
@@ -405,24 +584,33 @@ a.gifty-list-item:hover {
 .gifty-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: 0.45rem;
 }
 
 .gifty-chip {
-  padding-block: 0.4rem;
-  padding-inline: 0.8rem;
-  border-radius: 999px;
+  padding-block: 0.38rem;
+  padding-inline: 0.75rem;
+  border-radius: var(--gifty-radius-sm);
   border: 1px solid var(--gifty-border);
   background: var(--gifty-surface);
   font: inherit;
   cursor: pointer;
   color: var(--gifty-text);
+  text-decoration: none;
+  transition:
+    background 0.2s var(--gifty-ease),
+    border-color 0.2s var(--gifty-ease),
+    color 0.2s var(--gifty-ease);
+}
+
+.gifty-chip:hover {
+  border-color: rgb(15 124 119 / 40%);
 }
 
 .gifty-chip[aria-pressed='true'] {
   background: var(--gifty-accent-soft);
-  border-color: var(--gifty-accent);
-  color: var(--gifty-accent);
+  border-color: var(--gifty-teal);
+  color: var(--gifty-teal-deep);
   font-weight: 700;
 }
 
@@ -450,6 +638,10 @@ a.gifty-list-item:hover {
 
 .gifty-table-wrap {
   overflow-x: auto;
+  background: var(--gifty-surface);
+  border: 1px solid var(--gifty-border);
+  border-radius: var(--gifty-radius);
+  box-shadow: var(--gifty-shadow);
 }
 
 .gifty-table {
@@ -462,8 +654,8 @@ a.gifty-list-item:hover {
 .gifty-table th,
 .gifty-table td {
   text-align: start;
-  padding-block: 0.55rem;
-  padding-inline: 0.6rem;
+  padding-block: 0.6rem;
+  padding-inline: 0.75rem;
   border-block-end: 1px solid var(--gifty-border);
   vertical-align: top;
 }
@@ -474,12 +666,13 @@ a.gifty-list-item:hover {
 
 .gifty-table th {
   color: var(--gifty-muted);
-  font-weight: 600;
+  font-weight: 650;
   white-space: nowrap;
+  background: var(--gifty-surface-soft);
 }
 
 .gifty-table tbody tr:hover {
-  background: var(--gifty-bg);
+  background: rgb(213 240 237 / 35%);
 }
 
 .gifty-kpis {
@@ -489,23 +682,73 @@ a.gifty-list-item:hover {
 }
 
 .gifty-kpi {
-  padding-block: 0.8rem;
+  padding-block: 0.85rem;
   padding-inline: 1rem;
   border: 1px solid var(--gifty-border);
   border-radius: var(--gifty-radius);
-  background: var(--gifty-surface);
+  background: linear-gradient(180deg, #fff 0%, var(--gifty-surface-soft) 100%);
+  box-shadow: none;
 }
 
 .gifty-kpi strong {
   display: block;
   font-size: 1.35rem;
   font-variant-numeric: tabular-nums;
+  font-family: var(--gifty-font-display);
+  color: var(--gifty-ink);
+  margin-block-start: 0.2rem;
 }
 
 .gifty-subnav {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 0.75rem;
+  gap: 0.2rem 0.25rem;
+  align-items: center;
+  justify-content: flex-end;
+  max-inline-size: min(100%, 920px);
+}
+
+.gifty-subnav .gifty-nav-link,
+.gifty-subnav .gifty-locale-link {
+  padding-block: 0.32rem;
+  padding-inline: 0.55rem;
+  font-size: 0.82rem;
+}
+
+.gifty-session-chip {
+  color: rgb(243 250 248 / 72%);
+  font-size: 0.78rem;
+  padding-inline: 0.35rem;
+  max-inline-size: 16rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gifty-workbench {
+  display: grid;
+  gap: 1rem;
+}
+
+.gifty-scope-line {
+  margin: 0 0 0.85rem;
+  color: var(--gifty-muted);
+  font-size: 0.875rem;
+}
+
+@media (max-width: 720px) {
+  .gifty-header-inner {
+    align-items: flex-start;
+  }
+
+  .gifty-nav-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .gifty-main {
+    padding-block: 1.25rem 2rem;
+  }
 }
 
 @media print {
@@ -529,6 +772,7 @@ a.gifty-list-item:hover {
   .gifty-card {
     border: 0 !important;
     box-shadow: none !important;
+    animation: none !important;
   }
 
   .gifty-receipt {

@@ -39,6 +39,7 @@ export default async function SettlementPage({ params }: { params: Promise<{ loc
       title={`${t('settlements.detail')} · ${s.settlementNumber}`}
       subtitle={s.reason}
       switchPath={`/settlements/${s.id}`}
+      active="settlements"
     >
       <SurfaceCard title={t('settlements.summary')} badge={{ label: t(`settlements.statuses.${s.status}`), tone: TONE[s.status] }}>
         <dl className="gifty-kv" data-testid="settlement-summary">
