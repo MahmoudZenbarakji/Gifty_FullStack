@@ -159,10 +159,6 @@ const brandColorSchema = z
 
 const tenantStatusSchema = z.enum(['active', 'suspended', 'contract_ended']);
 
-const minorUnitsNonNegString = z
-  .string()
-  .regex(/^(0|[1-9]\d{0,14})$/, 'amount must be a non-negative integer string in minor units');
-
 export const createCatalogCategorySchema = z.object({
   slug: slugSchema,
   nameAr: z.string().trim().min(1).max(120),
