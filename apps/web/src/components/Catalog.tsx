@@ -6,6 +6,11 @@ import { ArrowIcon } from './Icons';
 import { MerchantCover } from './MerchantArt';
 import { Link } from '@/i18n/navigation';
 
+export interface CatalogCategoryLabel {
+  readonly slug: string;
+  readonly label: string;
+}
+
 export interface CatalogItem {
   readonly slug: string;
   readonly name: string;
@@ -16,20 +21,38 @@ export interface CatalogItem {
   readonly blurb: string;
 }
 
-export function Catalog({ items }: { items: readonly CatalogItem[] }) {
+export function Catalog({
+  items,
+  categories,
+}: {
+  items: readonly CatalogItem[];
+  categories: readonly CatalogCategoryLabel[];
+}) {
   const t = useTranslations('home');
-  const tc = useTranslations('categories');
   const [active, setActive] = useState<string>('all');
 
-  const categories = useMemo(() => [...new Set(items.map((i) => i.category ?? 'other'))], [items]);
-  const visible = active === 'all' ? items : items.filter((i) => (i.category ?? 'other') === active);
-  const label = (category: string) => (tc.has(category) ? tc(category) : tc('other'));
+  const labelBySlug = useMemo(() => {
+    const map = new Map(categories.map((category) => [category.slug, category.label]));
+    return map;
+  }, [categories]);
+
+  const usedSlugs = useMemo(() => {
+    const present = new Set(items.map((item) => item.category).filter((value): value is string => Boolean(value)));
+    const ordered = categories.map((category) => category.slug).filter((slug) => present.has(slug));
+    for (const slug of present) {
+      if (!ordered.includes(slug)) ordered.push(slug);
+    }
+    return ordered;
+  }, [categories, items]);
+
+  const visible = active === 'all' ? items : items.filter((item) => (item.category ?? 'other') === active);
+  const label = (slug: string) => labelBySlug.get(slug) ?? slug;
 
   return (
     <div>
-      {categories.length > 1 ? (
+      {usedSlugs.length > 1 ? (
         <div className="gw-filters" role="group" aria-label={t('filterLabel')}>
-          {['all', ...categories].map((category) => (
+          {['all', ...usedSlugs].map((category) => (
             <button
               key={category}
               type="button"

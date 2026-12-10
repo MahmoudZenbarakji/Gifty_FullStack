@@ -3,10 +3,13 @@ import { SESSION_COOKIE, apiBaseUrl } from './server';
 
 const UUID = '[0-9a-f-]{36}';
 const ALLOWED_GET = new RegExp(
-  `^admin/((me|overview|customers|cards|orders|audit-logs|approvals|settlements|settlements/preview|reports/settlements|reports/settlements\\.csv)|cards/${UUID}|approvals/${UUID}|settlements/${UUID}|settlements/${UUID}/items\\.csv)$`,
+  `^admin/((me|overview|customers|cards|orders|audit-logs|approvals|settlements|settlements/preview|reports/settlements|reports/settlements\\.csv|categories|merchants)|cards/${UUID}|approvals/${UUID}|settlements/${UUID}|settlements/${UUID}/items\\.csv|merchants/${UUID})$`,
 );
 const ALLOWED_POST = new RegExp(
-  `^admin/(cards/search|approvals|approvals/${UUID}/(approve|reject|cancel)|settlements|settlements/${UUID}/(approve|reject|cancel|mark-settled))$`,
+  `^admin/(cards/search|approvals|approvals/${UUID}/(approve|reject|cancel)|settlements|settlements/${UUID}/(approve|reject|cancel|mark-settled)|categories|merchants|merchants/${UUID}/products)$`,
+);
+const ALLOWED_PATCH = new RegExp(
+  `^admin/(categories/${UUID}|merchants/${UUID}|products/${UUID})$`,
 );
 
 /**
@@ -29,7 +32,14 @@ function sameOrigin(request: NextRequest): boolean {
 export async function proxyToApi(request: NextRequest, segments: readonly string[]): Promise<Response> {
   const path = segments.join('/');
   const method = request.method.toUpperCase();
-  const allowed = method === 'GET' ? ALLOWED_GET.test(path) : method === 'POST' && ALLOWED_POST.test(path);
+  const allowed =
+    method === 'GET'
+      ? ALLOWED_GET.test(path)
+      : method === 'POST'
+        ? ALLOWED_POST.test(path)
+        : method === 'PATCH'
+          ? ALLOWED_PATCH.test(path)
+          : false;
   if (!allowed || segments.some((s) => s === '..' || s === '.')) {
     return NextResponse.json({ code: 'NOT_FOUND', message: 'Not found' }, { status: 404 });
   }

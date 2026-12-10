@@ -1,8 +1,15 @@
 import { Controller, Get, Inject } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { and, asc, eq } from 'drizzle-orm';
-import type { MerchantDto, PartnerShopDto } from '@gifty/contracts';
-import { giftCardProducts, merchants, partnerShops, partners, type DatabaseHandle } from '@gifty/db';
+import type { CatalogCategoryDto, MerchantDto, PartnerShopDto } from '@gifty/contracts';
+import {
+  catalogCategories,
+  giftCardProducts,
+  merchants,
+  partnerShops,
+  partners,
+  type DatabaseHandle,
+} from '@gifty/db';
 import { DATABASE_TOKEN } from '../infra/infra.module';
 import { toProductDto } from './dto';
 
@@ -10,6 +17,26 @@ import { toProductDto } from './dto';
 @Controller('catalog')
 export class CatalogController {
   constructor(@Inject(DATABASE_TOKEN) private readonly database: DatabaseHandle) {}
+
+  @Get('categories')
+  @ApiOperation({ summary: 'Public catalog categories (admin-managed AR/EN labels)' })
+  async listCategories(): Promise<{ items: CatalogCategoryDto[] }> {
+    const rows = await this.database.db
+      .select()
+      .from(catalogCategories)
+      .where(eq(catalogCategories.status, 'active'))
+      .orderBy(asc(catalogCategories.sortOrder), asc(catalogCategories.slug));
+    return {
+      items: rows.map((row) => ({
+        id: row.id,
+        slug: row.slug,
+        nameAr: row.nameAr,
+        nameEn: row.nameEn,
+        sortOrder: row.sortOrder,
+        status: row.status,
+      })),
+    };
+  }
 
   @Get('merchants')
   @ApiOperation({ summary: 'Public catalog: active merchants with their active gift card products' })

@@ -141,3 +141,158 @@ export const markSettlementSettledSchema = z.object({
   paymentReference: z.string().trim().min(3, 'reference must be at least 3 characters').max(120),
 });
 export type MarkSettlementSettledBody = z.infer<typeof markSettlementSettledSchema>;
+
+const slugSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'slug must be lowercase kebab-case')
+  .min(2)
+  .max(40);
+
+const brandColorSchema = z
+  .string()
+  .trim()
+  .regex(/^#[0-9A-Fa-f]{6}$/, 'brandColor must be #RRGGBB')
+  .nullable()
+  .optional();
+
+const tenantStatusSchema = z.enum(['active', 'suspended', 'contract_ended']);
+
+const minorUnitsNonNegString = z
+  .string()
+  .regex(/^(0|[1-9]\d{0,14})$/, 'amount must be a non-negative integer string in minor units');
+
+export const createCatalogCategorySchema = z.object({
+  slug: slugSchema,
+  nameAr: z.string().trim().min(1).max(120),
+  nameEn: z.string().trim().min(1).max(120),
+  sortOrder: z.number().int().min(0).max(10_000).optional(),
+  status: tenantStatusSchema.optional(),
+});
+export type CreateCatalogCategoryBody = z.infer<typeof createCatalogCategorySchema>;
+
+export const updateCatalogCategorySchema = z
+  .object({
+    nameAr: z.string().trim().min(1).max(120).optional(),
+    nameEn: z.string().trim().min(1).max(120).optional(),
+    sortOrder: z.number().int().min(0).max(10_000).optional(),
+    status: tenantStatusSchema.optional(),
+  })
+  .refine((value) => Object.keys(value).length > 0, { message: 'at least one field is required' });
+export type UpdateCatalogCategoryBody = z.infer<typeof updateCatalogCategorySchema>;
+
+const branchCreateSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .min(1)
+    .max(64)
+    .regex(/^[A-Za-z0-9._-]+$/, 'branch code must be alphanumeric'),
+  nameAr: z.string().trim().min(1).max(200),
+  nameEn: z.string().trim().min(1).max(200),
+  city: z.string().trim().min(1).max(120),
+  address: z.string().trim().max(500).optional(),
+});
+
+export const createAdminMerchantSchema = z.object({
+  slug: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'slug must be lowercase kebab-case')
+    .min(2)
+    .max(120),
+  legalName: z.string().trim().min(1).max(200),
+  displayNameAr: z.string().trim().min(1).max(200),
+  displayNameEn: z.string().trim().min(1).max(200),
+  category: slugSchema.nullable().optional(),
+  brandColor: brandColorSchema,
+  commissionBps: z.number().int().min(0).max(9_999).optional(),
+  status: tenantStatusSchema.optional(),
+  branch: branchCreateSchema.optional(),
+});
+export type CreateAdminMerchantBody = z.infer<typeof createAdminMerchantSchema>;
+
+export const updateAdminMerchantSchema = z
+  .object({
+    legalName: z.string().trim().min(1).max(200).optional(),
+    displayNameAr: z.string().trim().min(1).max(200).optional(),
+    displayNameEn: z.string().trim().min(1).max(200).optional(),
+    category: slugSchema.nullable().optional(),
+    brandColor: brandColorSchema,
+    commissionBps: z.number().int().min(0).max(9_999).optional(),
+    status: tenantStatusSchema.optional(),
+  })
+  .refine((value) => Object.keys(value).length > 0, { message: 'at least one field is required' });
+export type UpdateAdminMerchantBody = z.infer<typeof updateAdminMerchantSchema>;
+
+const fixedAmountsSchema = z
+  .array(minorUnitsString)
+  .max(40)
+  .superRefine((amounts, ctx) => {
+    const seen = new Set<string>();
+    for (const amount of amounts) {
+      if (seen.has(amount)) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'fixed amounts must be unique' });
+        return;
+      }
+      seen.add(amount);
+    }
+  });
+
+export const createAdminProductSchema = z
+  .object({
+    nameAr: z.string().trim().min(1).max(200),
+    nameEn: z.string().trim().min(1).max(200),
+    descriptionAr: z.string().trim().max(2000).nullable().optional(),
+    descriptionEn: z.string().trim().max(2000).nullable().optional(),
+    fixedAmountsMinor: fixedAmountsSchema.default([]),
+    allowCustomAmount: z.boolean().default(true),
+    minAmountMinor: minorUnitsString,
+    maxAmountMinor: minorUnitsString,
+    validityDays: z.number().int().min(1).max(3650).default(365),
+    status: tenantStatusSchema.optional(),
+  })
+  .superRefine((value, ctx) => {
+    const min = BigInt(value.minAmountMinor);
+    const max = BigInt(value.maxAmountMinor);
+    if (max < min) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'maxAmountMinor must be >= minAmountMinor', path: ['maxAmountMinor'] });
+    }
+    if (!value.allowCustomAmount && value.fixedAmountsMinor.length === 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'provide fixedAmountsMinor or allowCustomAmount',
+        path: ['fixedAmountsMinor'],
+      });
+    }
+    for (const amount of value.fixedAmountsMinor) {
+      const n = BigInt(amount);
+      if (n < min || n > max) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'each fixed amount must be within min/max',
+          path: ['fixedAmountsMinor'],
+        });
+        return;
+      }
+    }
+  });
+export type CreateAdminProductBody = z.infer<typeof createAdminProductSchema>;
+
+export const updateAdminProductSchema = z
+  .object({
+    nameAr: z.string().trim().min(1).max(200).optional(),
+    nameEn: z.string().trim().min(1).max(200).optional(),
+    descriptionAr: z.string().trim().max(2000).nullable().optional(),
+    descriptionEn: z.string().trim().max(2000).nullable().optional(),
+    fixedAmountsMinor: fixedAmountsSchema.optional(),
+    allowCustomAmount: z.boolean().optional(),
+    minAmountMinor: minorUnitsString.optional(),
+    maxAmountMinor: minorUnitsString.optional(),
+    validityDays: z.number().int().min(1).max(3650).optional(),
+    status: tenantStatusSchema.optional(),
+  })
+  .refine((value) => Object.keys(value).length > 0, { message: 'at least one field is required' });
+export type UpdateAdminProductBody = z.infer<typeof updateAdminProductSchema>;

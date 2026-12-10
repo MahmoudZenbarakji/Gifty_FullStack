@@ -17,6 +17,29 @@ import { tenantStatusEnum } from './enums';
 import { merchants } from './tenants';
 
 /**
+ * Admin-editable storefront category used by the customer catalog filters.
+ * Merchants reference a category by slug (`merchants.category`); labels live here so
+ * Mahmmmoud can add a category without shipping code or i18n JSON.
+ */
+export const catalogCategories = pgTable(
+  'catalog_categories',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    slug: varchar('slug', { length: 40 }).notNull().unique(),
+    nameAr: varchar('name_ar', { length: 120 }).notNull(),
+    nameEn: varchar('name_en', { length: 120 }).notNull(),
+    sortOrder: integer('sort_order').notNull().default(0),
+    status: tenantStatusEnum('status').notNull().default('active'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    check('chk_catalog_categories_slug', sql`${table.slug} ~ '^[a-z0-9]+(?:-[a-z0-9]+)*$'`),
+    index('idx_catalog_categories_status_sort').on(table.status, table.sortOrder),
+  ],
+);
+
+/**
  * Gift card product sold for a merchant. Amount rules (fixed denominations and/or a custom
  * range) are enforced server-side at order creation; the currency always comes from here.
  */

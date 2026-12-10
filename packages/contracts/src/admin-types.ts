@@ -186,3 +186,53 @@ export interface AuditLogDto {
 export interface ListDto<T> {
   readonly items: readonly T[];
 }
+
+export interface AdminMerchantBranchDto {
+  readonly id: string;
+  readonly code: string;
+  readonly nameAr: string;
+  readonly nameEn: string;
+  readonly city: string;
+  readonly address: string | null;
+  readonly status: 'active' | 'suspended' | 'contract_ended';
+}
+
+export interface AdminMerchantDto {
+  readonly id: string;
+  readonly slug: string;
+  readonly legalName: string;
+  readonly displayNameAr: string;
+  readonly displayNameEn: string;
+  readonly currencyCode: string;
+  readonly category: string | null;
+  readonly brandColor: string | null;
+  readonly commissionBps: number;
+  readonly status: 'active' | 'suspended' | 'contract_ended';
+  readonly createdAt: string;
+  readonly updatedAt: string;
+  readonly productCount: number;
+  readonly branchCount: number;
+}
+
+export interface AdminMerchantDetailDto extends AdminMerchantDto {
+  readonly branches: readonly AdminMerchantBranchDto[];
+  readonly products: readonly AdminProductDto[];
+}
+
+export interface AdminProductDto {
+  readonly id: string;
+  readonly merchantId: string;
+  readonly nameAr: string;
+  readonly nameEn: string;
+  readonly descriptionAr: string | null;
+  readonly descriptionEn: string | null;
+  readonly currencyCode: string;
+  readonly fixedAmountsMinor: readonly string[];
+  readonly allowCustomAmount: boolean;
+  readonly minAmountMinor: string;
+  readonly maxAmountMinor: string;
+  readonly validityDays: number;
+  readonly status: 'active' | 'suspended' | 'contract_ended';
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}

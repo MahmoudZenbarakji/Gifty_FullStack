@@ -1,6 +1,7 @@
 import { and, eq, sql } from 'drizzle-orm';
 import {
   cardDeductions,
+  catalogCategories,
   ensureLedgerAccount,
   giftCardProducts,
   giftCards,
@@ -62,6 +63,21 @@ interface DemoMerchant {
   readonly branches: readonly DemoBranch[];
   readonly products: readonly DemoProduct[];
 }
+
+/** Storefront category labels (admin-editable table). Seed keeps demos working without JSON edits. */
+export const DEMO_CATEGORIES: readonly {
+  readonly slug: string;
+  readonly nameAr: string;
+  readonly nameEn: string;
+  readonly sortOrder: number;
+}[] = [
+  { slug: 'cafe', nameAr: 'مقاهٍ', nameEn: 'Cafés', sortOrder: 10 },
+  { slug: 'sweets', nameAr: 'حلويات', nameEn: 'Sweets', sortOrder: 20 },
+  { slug: 'books', nameAr: 'كتب', nameEn: 'Books', sortOrder: 30 },
+  { slug: 'fashion', nameAr: 'أزياء', nameEn: 'Fashion', sortOrder: 40 },
+  { slug: 'electronics', nameAr: 'إلكترونيات', nameEn: 'Electronics', sortOrder: 50 },
+  { slug: 'restaurants', nameAr: 'مطاعم', nameEn: 'Restaurants', sortOrder: 60 },
+];
 
 /** Merchants the customer catalog shows. `demo-cafe` already exists from the base seed; it only gains branding and extras. */
 export const DEMO_MERCHANTS: readonly DemoMerchant[] = [
@@ -364,6 +380,28 @@ export async function seedDemoData(ctx: DemoSeedContext): Promise<DemoSeedSummar
   const branchIds = new Map<string, string>();
   const productIds = new Map<string, string>();
   const productValidity = new Map<string, number>();
+
+  for (const category of DEMO_CATEGORIES) {
+    await tx
+      .insert(catalogCategories)
+      .values({
+        slug: category.slug,
+        nameAr: category.nameAr,
+        nameEn: category.nameEn,
+        sortOrder: category.sortOrder,
+        status: 'active',
+      })
+      .onConflictDoUpdate({
+        target: catalogCategories.slug,
+        set: {
+          nameAr: category.nameAr,
+          nameEn: category.nameEn,
+          sortOrder: category.sortOrder,
+          status: 'active',
+          updatedAt: sql`now()`,
+        },
+      });
+  }
 
   for (const spec of DEMO_MERCHANTS) {
     await tx
