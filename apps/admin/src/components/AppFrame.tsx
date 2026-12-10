@@ -5,12 +5,15 @@ import type { ReactNode } from 'react';
 import { Link } from '@/i18n/navigation';
 import { LogoutButton } from './LogoutButton';
 
+type AdminNavKey = 'overview' | 'approvals' | 'cards' | 'customers' | 'orders' | 'settlements' | 'audit';
+
 export async function AppFrame({
   locale,
   session,
   title,
   subtitle,
   switchPath = '',
+  active,
   children,
 }: {
   locale: string;
@@ -18,10 +21,17 @@ export async function AppFrame({
   title: string;
   subtitle: string;
   switchPath?: string;
+  active?: AdminNavKey;
   children: ReactNode;
 }) {
   const t = await getTranslations();
   const nextLocale = locale === 'ar' ? 'en' : 'ar';
+
+  const navLink = (key: AdminNavKey, href: string) => (
+    <Link className="gifty-nav-link" href={href} aria-current={active === key ? 'page' : undefined}>
+      {t(`nav.${key}`)}
+    </Link>
+  );
 
   return (
     <SurfaceShell
@@ -34,21 +44,18 @@ export async function AppFrame({
       subtitle={subtitle}
       footerNote={t('footer')}
       footerMeta={t('footerMeta')}
+      variant={session ? 'workspace' : 'auth'}
       nav={
         session ? (
           <nav className="gifty-subnav" aria-label="admin">
-            <Link className="gifty-locale-link" href="/">{t('nav.overview')}</Link>
-            <Link className="gifty-locale-link" href="/approvals">{t('nav.approvals')}</Link>
-            <Link className="gifty-locale-link" href="/cards">{t('nav.cards')}</Link>
-            <Link className="gifty-locale-link" href="/customers">{t('nav.customers')}</Link>
-            <Link className="gifty-locale-link" href="/orders">{t('nav.orders')}</Link>
-            {session.permissions.includes('admin:settlements:read') ? (
-              <Link className="gifty-locale-link" href="/settlements">{t('nav.settlements')}</Link>
-            ) : null}
-            {session.permissions.includes('admin:audit:read') ? (
-              <Link className="gifty-locale-link" href="/audit">{t('nav.audit')}</Link>
-            ) : null}
-            <span className="gifty-muted" data-testid="signed-in-as">
+            {navLink('overview', '/')}
+            {navLink('approvals', '/approvals')}
+            {navLink('cards', '/cards')}
+            {navLink('customers', '/customers')}
+            {navLink('orders', '/orders')}
+            {session.permissions.includes('admin:settlements:read') ? navLink('settlements', '/settlements') : null}
+            {session.permissions.includes('admin:audit:read') ? navLink('audit', '/audit') : null}
+            <span className="gifty-session-chip" data-testid="signed-in-as">
               {t('nav.signedInAs', {
                 name: session.displayName ?? session.email ?? '',
                 role: t.has(`roles.${session.role}`) ? t(`roles.${session.role}`) : session.role,

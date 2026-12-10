@@ -34,7 +34,7 @@ export default async function SettlementsPage({
     a ? a.displayName ?? a.email ?? a.id : '—';
 
   return (
-    <AppFrame locale={locale} session={session} title={t('settlements.title')} subtitle={t('settlements.subtitle')} switchPath="/settlements">
+    <AppFrame locale={locale} session={session} title={t('settlements.title')} subtitle={t('settlements.subtitle')} switchPath="/settlements" active="settlements">
       <div className="gifty-wide gifty-stack">
         <div className="gifty-chips" role="group">
           {FILTERS.map((filter) => (

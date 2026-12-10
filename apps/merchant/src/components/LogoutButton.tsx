@@ -7,7 +7,7 @@ export function LogoutButton() {
   return (
     <button
       type="button"
-      className="gifty-locale-link"
+      className="gifty-nav-link"
       onClick={async () => {
         await fetch('/api/session/logout', { method: 'POST' });
         window.location.href = '/';

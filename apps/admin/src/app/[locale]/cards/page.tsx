@@ -31,7 +31,7 @@ export default async function CardsPage({
   const pick = (ar: string, en: string) => (locale === 'ar' ? ar : en);
 
   return (
-    <AppFrame locale={locale} session={session} title={t('cards.title')} subtitle={t('cards.subtitle')} switchPath="/cards">
+    <AppFrame locale={locale} session={session} title={t('cards.title')} subtitle={t('cards.subtitle')} switchPath="/cards" active="cards">
       <SurfaceCard title={t('cards.searchLabel')}>
         <CardSearch />
       </SurfaceCard>

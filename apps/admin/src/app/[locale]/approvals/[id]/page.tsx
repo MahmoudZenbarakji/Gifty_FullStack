@@ -35,6 +35,7 @@ export default async function ApprovalPage({ params }: { params: Promise<{ local
       title={`${t('approval.title')} · ${t(`types.${approval.actionType}`)}`}
       subtitle={approval.reason}
       switchPath={`/approvals/${approval.id}`}
+      active="approvals"
     >
       <SurfaceCard
         title={t('approval.summary')}

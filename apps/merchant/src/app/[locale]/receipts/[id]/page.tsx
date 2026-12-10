@@ -20,7 +20,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ locale
   const result = UUID_PATTERN.test(id) ? await apiGet<DeductionReceiptDto>(`/merchant/deductions/${id}`) : null;
 
   return (
-    <AppFrame locale={locale} signedIn title={t('title')} subtitle={t('subtitle')} switchPath={`/receipts/${id}`}>
+    <AppFrame locale={locale} signedIn title={t('title')} subtitle={t('subtitle')} switchPath={`/receipts/${id}`} active="transactions">
       <div className="gifty-wide">
         {result?.data ? (
           <SurfaceCard title={t('title')}>

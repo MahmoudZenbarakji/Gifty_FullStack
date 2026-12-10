@@ -28,7 +28,7 @@ export default async function CustomersPage({
   );
 
   return (
-    <AppFrame locale={locale} session={session} title={t('customers.title')} subtitle={t('customers.subtitle')} switchPath="/customers">
+    <AppFrame locale={locale} session={session} title={t('customers.title')} subtitle={t('customers.subtitle')} switchPath="/customers" active="customers">
       <div className="gifty-wide gifty-stack">
         <form className="gifty-row" method="get" role="search">
           <input

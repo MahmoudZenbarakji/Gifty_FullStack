@@ -48,7 +48,7 @@ export default async function AuditPage({
   );
 
   return (
-    <AppFrame locale={locale} session={session} title={t('audit.title')} subtitle={t('audit.subtitle')} switchPath="/audit">
+    <AppFrame locale={locale} session={session} title={t('audit.title')} subtitle={t('audit.subtitle')} switchPath="/audit" active="audit">
       <div className="gifty-wide gifty-stack">
         <div className="gifty-chips" role="group" aria-label={t('audit.filterAction')}>
           {FILTERS.map(([label, prefix]) => (

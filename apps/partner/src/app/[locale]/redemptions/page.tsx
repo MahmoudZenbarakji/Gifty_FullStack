@@ -18,7 +18,7 @@ export default async function RedemptionsPage({ params }: { params: Promise<{ lo
   const data = result.data;
 
   return (
-    <AppFrame locale={locale} signedIn title={t('title')} subtitle={t('subtitle')} switchPath="/redemptions">
+    <AppFrame locale={locale} signedIn title={t('title')} subtitle={t('subtitle')} switchPath="/redemptions" active="redemptions">
       <div className="gifty-wide">
         {data ? (
           <p>

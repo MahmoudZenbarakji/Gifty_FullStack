@@ -15,11 +15,12 @@ export interface SurfaceCardProps {
   readonly title: string;
   readonly badge?: StatusBadgeProps;
   readonly children: ReactNode;
+  readonly className?: string;
 }
 
-export function SurfaceCard({ title, badge, children }: SurfaceCardProps) {
+export function SurfaceCard({ title, badge, children, className }: SurfaceCardProps) {
   return (
-    <section className="gifty-card">
+    <section className={['gifty-card', className].filter(Boolean).join(' ')}>
       <div className="gifty-card-header">
         <h2 className="gifty-card-title">{title}</h2>
         {badge ? <StatusBadge label={badge.label} tone={badge.tone} /> : null}
@@ -49,6 +50,7 @@ export function KeyValueList({ items }: { readonly items: readonly KeyValueItem[
 
 export interface SurfaceShellProps {
   readonly brandLabel: string;
+  readonly brandHref?: string;
   readonly surfaceBadge: string;
   readonly surfaceTone?: StatusTone;
   readonly switchLocaleHref: string;
@@ -58,11 +60,13 @@ export interface SurfaceShellProps {
   readonly footerNote: string;
   readonly footerMeta?: string;
   readonly nav?: ReactNode;
+  readonly variant?: 'workspace' | 'auth';
   readonly children: ReactNode;
 }
 
 export function SurfaceShell({
   brandLabel,
+  brandHref = '/',
   surfaceBadge,
   surfaceTone = 'info',
   switchLocaleHref,
@@ -72,14 +76,20 @@ export function SurfaceShell({
   footerNote,
   footerMeta,
   nav,
+  variant = 'workspace',
   children,
 }: SurfaceShellProps) {
+  const shellClass = variant === 'auth' ? 'gifty-shell gifty-shell--auth' : 'gifty-shell';
+
   return (
-    <div className="gifty-shell">
+    <div className={shellClass}>
       <header className="gifty-header">
         <div className="gifty-header-inner">
           <div className="gifty-brand">
-            <span className="gifty-logo">{brandLabel}</span>
+            <a className="gifty-logo" href={brandHref}>
+              <span className="gifty-logo-mark" aria-hidden="true" />
+              {brandLabel}
+            </a>
             <StatusBadge label={surfaceBadge} tone={surfaceTone} />
           </div>
           <nav className="gifty-nav-actions" aria-label="Surface controls">
@@ -92,11 +102,13 @@ export function SurfaceShell({
       </header>
 
       <main className="gifty-main">
-        <div className="gifty-hero">
+        <div className="gifty-hero gifty-enter">
           <h1>{title}</h1>
           <p>{subtitle}</p>
         </div>
-        <div className="gifty-grid">{children}</div>
+        <div className={variant === 'auth' ? 'gifty-workbench gifty-enter' : 'gifty-grid'} style={variant === 'auth' ? { ['--i' as string]: 1 } : undefined}>
+          {children}
+        </div>
       </main>
 
       <footer className="gifty-footer">

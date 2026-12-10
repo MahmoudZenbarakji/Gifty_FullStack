@@ -20,7 +20,7 @@ export default async function TransactionsPage({ params }: { params: Promise<{ l
   const pick = (ar: string, en: string) => (locale === 'ar' ? ar : en);
 
   return (
-    <AppFrame locale={locale} signedIn title={t('title')} subtitle={t('subtitle')} switchPath="/transactions">
+    <AppFrame locale={locale} signedIn title={t('title')} subtitle={t('subtitle')} switchPath="/transactions" active="transactions">
       <div className="gifty-wide">
         {data ? (
           <p>

@@ -29,7 +29,7 @@ import {
   totpCode,
 } from '@gifty/domain';
 import { createApp } from '../bootstrap';
-import { loadAppConfig, type AppConfig } from '../config/app-config';
+import { APP_CONFIG_TOKEN, loadAppConfig, type AppConfig } from '../config/app-config';
 import { seedDatabase, SEED_DEFAULTS, type SeedResult } from '../seed/seed';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- loosely-typed JSON bodies in tests
@@ -130,10 +130,13 @@ export async function startHarness(envOverrides: Record<string, string> = {}): P
     SMS_OTP_DAILY_LIMIT_PER_DESTINATION: '0',
     ...envOverrides,
   });
-  const config = loadAppConfig(process.env);
-  const app = await createApp(config, { quietLogs: true });
+  // Bootstrap values for seed/CORS; Nest DI loads its own AppConfig via InfraModule.
+  const bootConfig = loadAppConfig(process.env);
+  const app = await createApp(bootConfig, { quietLogs: true });
   await app.init();
   await app.getHttpAdapter().getInstance().ready();
+  // Prefer the Nest-injected instance so tests that mutate secrets (TOTP key, etc.) hit AuthService.
+  const config = app.get<AppConfig>(APP_CONFIG_TOKEN);
 
   const seed = await seedDatabase({
     db: db.db,

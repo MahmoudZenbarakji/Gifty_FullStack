@@ -15,8 +15,8 @@ export default async function PartnerHomePage({ params }: { params: Promise<{ lo
   const redeem = await getTranslations('redeem');
 
   return session ? (
-    <AppFrame locale={locale} signedIn title={redeem('title')} subtitle={redeem('subtitle')}>
-      <SurfaceCard title={redeem('lookup')}>
+    <AppFrame locale={locale} signedIn title={redeem('title')} subtitle={redeem('subtitle')} active="redeem">
+      <SurfaceCard title={redeem('lookup')} className="gifty-wide">
         <RedeemPanel locale={locale} />
       </SurfaceCard>
     </AppFrame>
