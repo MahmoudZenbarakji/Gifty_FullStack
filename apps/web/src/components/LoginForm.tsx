@@ -10,6 +10,11 @@ export interface DemoPhone {
   readonly label: string;
 }
 
+type OtpRequestResult = {
+  readonly devCode?: string;
+  readonly deliveryMode?: 'stub' | 'live';
+};
+
 export function LoginForm({
   locale,
   nextPath = '/',
@@ -25,6 +30,8 @@ export function LoginForm({
   const [code, setCode] = useState('');
   const [step, setStep] = useState<'phone' | 'code'>('phone');
   const [devCode, setDevCode] = useState<string | null>(null);
+  const [deliveryMode, setDeliveryMode] = useState<'stub' | 'live' | null>(null);
+  const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -37,12 +44,14 @@ export function LoginForm({
     event.preventDefault();
     setBusy(true);
     setError(null);
+    setCopied(false);
     try {
-      const result = await callApi<{ devCode?: string }>('/api/bff/auth/otp/request', {
+      const result = await callApi<OtpRequestResult>('/api/bff/auth/otp/request', {
         body: { channel: 'sms', destination: phone },
       });
       setDevCode(result.devCode ?? null);
-      setCode('');
+      setDeliveryMode(result.deliveryMode ?? null);
+      setCode(result.devCode ?? '');
       setStep('code');
     } catch (err) {
       setError(describe(err));
@@ -71,6 +80,20 @@ export function LoginForm({
       setBusy(false);
     }
   }
+
+  async function copyDevCode() {
+    if (!devCode) {
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(devCode);
+      setCopied(true);
+    } catch {
+      setCode(devCode);
+    }
+  }
+
+  const showStubMissingHint = step === 'code' && deliveryMode === 'stub' && !devCode;
 
   return (
     <form className="gw-form" onSubmit={step === 'phone' ? requestCode : verify} noValidate>
@@ -127,11 +150,27 @@ export function LoginForm({
           </p>
           {devCode ? (
             <div className="gw-devcode" data-testid="dev-otp">
-              <span>{t('devCodeTitle')}</span>
-              <strong dir="ltr">{devCode}</strong>
-              <button type="button" className="gw-link-btn" onClick={() => setCode(devCode)}>
-                {t('useCode')}
-              </button>
+              <span className="gw-devcode-label">{t('devCodeTitle')}</span>
+              <strong className="gw-devcode-digits" dir="ltr">
+                {devCode}
+              </strong>
+              <div className="gw-devcode-actions">
+                <button type="button" className="gw-link-btn" onClick={() => setCode(devCode)}>
+                  {t('useCode')}
+                </button>
+                <button type="button" className="gw-link-btn" onClick={() => void copyDevCode()}>
+                  {copied ? t('copiedCode') : t('copyCode')}
+                </button>
+              </div>
+            </div>
+          ) : null}
+          {showStubMissingHint ? (
+            <div className="gw-devcode gw-devcode--warn" data-testid="dev-otp-missing" role="alert">
+              <span className="gw-devcode-label">{t('devCodeMissingTitle')}</span>
+              <p className="gw-devcode-hint">{t('devCodeMissingBody')}</p>
+              <pre className="gw-devcode-env" dir="ltr">
+                {t('devCodeMissingEnv')}
+              </pre>
             </div>
           ) : null}
           <div className="gw-field">
@@ -152,7 +191,14 @@ export function LoginForm({
             {busy ? t('verifying') : t('verify')}
             <ArrowIcon />
           </button>
-          <button className="gw-btn gw-btn--ghost gw-btn--block" type="button" onClick={() => setStep('phone')}>
+          <button
+            className="gw-btn gw-btn--ghost gw-btn--block"
+            type="button"
+            onClick={() => {
+              setStep('phone');
+              setCopied(false);
+            }}
+          >
             {t('changeNumber')}
           </button>
         </>

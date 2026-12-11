@@ -35,10 +35,20 @@ double-entry patterns, so `deploy/scripts/sql/ledger-invariants.sql` stays clean
 
 ## 3. Customer sign-in (no SMS)
 
-Customers sign in with a phone number and a one-time code. In local mode the API uses the SMS stub
-(`SMS_PROVIDER=stub`) and, because `OTP_EXPOSE_DEV_CODE=true`, returns the code in the `devCode` field of the OTP
-request response. The customer web app shows it on the sign-in screen with a **Fill it in** button, and when
+Customers sign in with a phone number and a one-time code. In local/testing mode with `SMS_PROVIDER=stub`, the API
+**always** returns the code in the `devCode` field of the OTP request response (even if `OTP_EXPOSE_DEV_CODE` was left
+`false`). Set `OTP_EXPOSE_DEV_CODE=true` as well when you use a live HTTP SMS gateway but still want the UI to show the
+code. The customer web app shows the 6 digits on the **verify** step (large `devCode`, Fill / Copy buttons). When
 `APP_ENV` (or `NEXT_PUBLIC_APP_ENV`) is `local` or `testing` it also offers the demo phone numbers as one-tap chips.
+
+Required local `.env` lines (copy from `.env.example` if unsure):
+
+```bash
+APP_ENV=local
+SMS_PROVIDER=stub
+OTP_EXPOSE_DEV_CODE=true
+NEXT_PUBLIC_APP_ENV=local
+```
 
 | Phone | Name | What you will see |
 | --- | --- | --- |

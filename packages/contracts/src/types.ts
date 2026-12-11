@@ -146,7 +146,7 @@ export interface OtpRequestResultDto {
   readonly status: 'sent';
   readonly deliveryMode: 'stub' | 'live';
   readonly expiresInSeconds: number;
-  /** Present only when the API runs in a local stub environment (never staging/production). */
+  /** Present only in local/testing when stub SMS is used or OTP_EXPOSE_DEV_CODE is on (never production). */
   readonly devCode?: string;
 }
 

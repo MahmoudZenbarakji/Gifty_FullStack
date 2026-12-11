@@ -86,6 +86,44 @@ describe('deployment configuration guard', () => {
     expect(config.exposeDevOtp).toBe(true);
   });
 
+  it('auto-exposes OTP codes for local/testing stub SMS even when OTP_EXPOSE_DEV_CODE is false', () => {
+    const localStub = loadAppConfig({
+      APP_ENV: 'local',
+      SMS_PROVIDER: 'stub',
+      OTP_EXPOSE_DEV_CODE: 'false',
+      DATABASE_URL: 'postgresql://gifty_app:local_dev_only@localhost:5432/gifty_local',
+      REDIS_URL: 'redis://localhost:6379',
+    });
+    expect(localStub.exposeDevOtp).toBe(true);
+
+    const testingStub = loadAppConfig(
+      productionEnv({ APP_ENV: 'testing', SMS_PROVIDER: 'stub', OTP_EXPOSE_DEV_CODE: 'false' }),
+    );
+    expect(testingStub.exposeDevOtp).toBe(true);
+
+    const productionStub = loadAppConfig(productionEnv({ SMS_PROVIDER: 'stub', OTP_EXPOSE_DEV_CODE: 'false' }));
+    expect(productionStub.exposeDevOtp).toBe(false);
+  });
+
+  it('does not auto-expose OTP codes for live HTTP SMS unless OTP_EXPOSE_DEV_CODE is true', () => {
+    const sms = {
+      SMS_PROVIDER: 'http',
+      SMS_HTTP_URL: 'https://sms.example.sy/api/send',
+      SMS_HTTP_API_KEY: 'gateway-key',
+      OTP_EXPOSE_DEV_CODE: 'false',
+    };
+    const localLive = loadAppConfig({
+      APP_ENV: 'local',
+      DATABASE_URL: 'postgresql://gifty_app:local_dev_only@localhost:5432/gifty_local',
+      REDIS_URL: 'redis://localhost:6379',
+      ...sms,
+    });
+    expect(localLive.exposeDevOtp).toBe(false);
+
+    const testingLive = loadAppConfig(productionEnv({ APP_ENV: 'testing', ...sms, OTP_EXPOSE_DEV_CODE: 'true' }));
+    expect(testingLive.exposeDevOtp).toBe(true);
+  });
+
   it('accepts a production https SMS gateway and refuses unsafe SMS settings', () => {
     const sms = {
       SMS_PROVIDER: 'http',

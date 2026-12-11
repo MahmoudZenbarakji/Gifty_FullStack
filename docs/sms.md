@@ -12,7 +12,7 @@ interface SmsProvider {
 
 | `SMS_PROVIDER` | Behaviour | Use for |
 | --- | --- | --- |
-| `stub` (default) | Nothing is sent. Logs a masked number only, never the code or the text. | local, CI, `APP_ENV=testing` pre-marketing with `OTP_EXPOSE_DEV_CODE=true` |
+| `stub` (default) | Nothing is sent. Logs a masked number only, never the code or the text. For `APP_ENV=local`/`testing`, `devCode` is returned automatically. | local, CI, `APP_ENV=testing` pre-marketing |
 | `http` | Generic HTTP gateway adapter, configured entirely by env (no vendor is hardcoded). | staging with a real gateway, production |
 
 No SMS vendor has been chosen yet, so the `http` adapter is deliberately vendor-neutral. Most regional/Syrian gateways
@@ -109,7 +109,7 @@ cost of an attack. Verification attempts are limited separately (15 per 15 minut
 lock).
 
 Logging: the code is stored only as an HMAC (`OTP_HMAC_SECRET`), the stub and HTTP providers log only a masked number
-(`+96393****56`), and `devCode` is returned only when `OTP_EXPOSE_DEV_CODE=true`, which is impossible in production. Email
+(`+96393****56`), and `devCode` is returned only in `local`/`testing` (automatically for stub SMS, or when `OTP_EXPOSE_DEV_CODE=true`), which is impossible in production. Email
 OTP is not available while a live SMS provider is configured (no email provider yet).
 
 ## Customer notifications

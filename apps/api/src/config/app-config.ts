@@ -17,7 +17,11 @@ export interface AppConfig {
   readonly corsOrigins: readonly string[];
   readonly adminIpAllowlist: readonly string[];
   readonly secrets: AppSecrets;
-  /** Local/testing only: OTP codes are returned in the API response (for testers without a live SMS provider). */
+  /**
+   * Local/testing only: OTP codes are returned in the API response.
+   * True when OTP_EXPOSE_DEV_CODE is set, or automatically when SMS_PROVIDER=stub
+   * (so local demos work even if the flag was left false/unset). Never true in production.
+   */
   readonly exposeDevOtp: boolean;
   readonly sms: SmsConfig;
 }
@@ -125,12 +129,17 @@ export function loadAppConfig(source: NodeJS.ProcessEnv = process.env): AppConfi
     knownDevSecrets: Object.values(LOCAL_DEV_SECRETS),
   });
 
+  const sms = loadSmsConfig(source, { appEnv: env.APP_ENV });
+  // Local/testing + stub SMS: always return the code so testers can sign in without real SMS.
+  // OTP_EXPOSE_DEV_CODE also covers live HTTP gateways in local/testing. Never in production.
+  const exposeDevOtp = localLike && (env.OTP_EXPOSE_DEV_CODE || sms.provider === 'stub');
+
   return {
     env,
     corsOrigins,
     adminIpAllowlist,
     secrets,
-    exposeDevOtp: env.OTP_EXPOSE_DEV_CODE,
-    sms: loadSmsConfig(source, { appEnv: env.APP_ENV }),
+    exposeDevOtp,
+    sms,
   };
 }
