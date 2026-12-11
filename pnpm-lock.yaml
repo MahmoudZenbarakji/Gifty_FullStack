@@ -21,12 +21,12 @@ importers:
 
   apps/admin:
     dependencies:
-      '@fontsource-variable/readex-pro':
-        specifier: ^5.3.0
-        version: 5.3.0
-      '@fontsource-variable/reem-kufi':
-        specifier: ^5.3.0
-        version: 5.3.0
+      '@fontsource-variable/cairo':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource-variable/manrope':
+        specifier: ^5.3.2
+        version: 5.3.2
       '@gifty/config':
         specifier: workspace:*
         version: link:../../packages/config
@@ -161,12 +161,12 @@ importers:
 
   apps/merchant:
     dependencies:
-      '@fontsource-variable/readex-pro':
-        specifier: ^5.3.0
-        version: 5.3.0
-      '@fontsource-variable/reem-kufi':
-        specifier: ^5.3.0
-        version: 5.3.0
+      '@fontsource-variable/cairo':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource-variable/manrope':
+        specifier: ^5.3.2
+        version: 5.3.2
       '@gifty/config':
         specifier: workspace:*
         version: link:../../packages/config
@@ -213,12 +213,12 @@ importers:
 
   apps/partner:
     dependencies:
-      '@fontsource-variable/readex-pro':
-        specifier: ^5.3.0
-        version: 5.3.0
-      '@fontsource-variable/reem-kufi':
-        specifier: ^5.3.0
-        version: 5.3.0
+      '@fontsource-variable/cairo':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource-variable/manrope':
+        specifier: ^5.3.2
+        version: 5.3.2
       '@gifty/config':
         specifier: workspace:*
         version: link:../../packages/config
@@ -265,12 +265,12 @@ importers:
 
   apps/web:
     dependencies:
-      '@fontsource-variable/readex-pro':
-        specifier: ^5.3.0
-        version: 5.3.0
-      '@fontsource-variable/reem-kufi':
-        specifier: ^5.3.0
-        version: 5.3.0
+      '@fontsource-variable/cairo':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource-variable/manrope':
+        specifier: ^5.3.2
+        version: 5.3.2
       '@gifty/config':
         specifier: workspace:*
         version: link:../../packages/config
@@ -1071,11 +1071,11 @@ packages:
   '@fastify/static@11.0.0':
     resolution: {integrity: sha512-QCa8K1wesN35bBXnI0zmXJWjUoisrTtiaXJpbGBUjWH6vATzQ9B0Z4GVjmoF08N7CtLHAOvUWzpUqxrFIJBuMQ==}
 
-  '@fontsource-variable/readex-pro@5.3.0':
-    resolution: {integrity: sha512-ebrEcz8sjzQk92x6K3WtYzOgEKTIDe5D+iPqef0YYvPdqCfxzVkRgpsog5POX4sWa7e4wccCQ1IhmMuRka2hZg==}
+  '@fontsource-variable/cairo@5.3.1':
+    resolution: {integrity: sha512-OK1b4jHy0QU2Wuf/+BvO2rMjQjU9cXiiAq1D0tYewk6IS8ryLhbZf4JO8kbOQVu1DY34TcW9M90KTHk2e1DlMA==}
 
-  '@fontsource-variable/reem-kufi@5.3.0':
-    resolution: {integrity: sha512-Q2MbKKWX2JVUIGbs0GTdFp2GTahGmink5mFCo7kKLPYfbY9S8xdvCFC+eMSDI33jj8Cvox5QpWrifTUQol07iw==}
+  '@fontsource-variable/manrope@5.3.2':
+    resolution: {integrity: sha512-j5bkPIJfdCdwLbeqxTn+/eCWEA5MYDC47nQTQI55OaXT6JfjjeHZpSkFpVsEVHaZC9DU63RITWnw0UDoro6raw==}
 
   '@formatjs/fast-memoize@3.1.7':
     resolution: {integrity: sha512-zXfhLpvA6T7+efdt9JLbBwZ00tT7NsBMDVnDu8rpHeNNv8KfRZAMo2gkG0k9lK/Nzc//3kJ9pImsfuJxk3KhUA==}
@@ -3988,9 +3988,9 @@ snapshots:
       fastq: 1.20.3
       glob: 14.0.6
 
-  '@fontsource-variable/readex-pro@5.3.0': {}
+  '@fontsource-variable/cairo@5.3.1': {}
 
-  '@fontsource-variable/reem-kufi@5.3.0': {}
+  '@fontsource-variable/manrope@5.3.2': {}
 
   '@formatjs/fast-memoize@3.1.7': {}
 
