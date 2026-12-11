@@ -1,8 +1,11 @@
 /* GIFTY customer web — brand layer on top of @gifty/ui tokens. Logical properties only (RTL/LTR safe). */
 
 :root {
-  --gw-font-display: 'Reem Kufi Variable', 'Readex Pro Variable', serif;
-  --gw-font-body: 'Readex Pro Variable', 'Reem Kufi Variable', sans-serif;
+  /* Align with @gifty/ui: Cairo (Arabic/RTL) + Manrope (Latin/UI). */
+  --gw-font-arabic: 'Cairo Variable', 'Manrope Variable', sans-serif;
+  --gw-font-latin: 'Manrope Variable', 'Cairo Variable', sans-serif;
+  --gw-font-display: var(--gw-font-arabic);
+  --gw-font-body: var(--gw-font-latin);
 
   --gw-ink: #06262b;
   --gw-ink-2: #0a3c40;
@@ -31,11 +34,22 @@
   --gifty-text: var(--gw-text);
 }
 
+html[dir='rtl'] {
+  --gw-font-display: var(--gw-font-arabic);
+  --gw-font-body: var(--gw-font-arabic);
+}
+
+html[dir='ltr'] {
+  --gw-font-display: var(--gw-font-latin);
+  --gw-font-body: var(--gw-font-latin);
+}
+
 html,
 body {
   font-family: var(--gw-font-body);
   background: var(--gw-bg);
   color: var(--gw-text);
+  font-size: 16px;
   line-height: 1.65;
   -webkit-font-smoothing: antialiased;
 }
@@ -51,10 +65,16 @@ h1,
 h2,
 h3 {
   font-family: var(--gw-font-display);
-  font-weight: 600;
-  letter-spacing: 0;
-  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
   margin: 0;
+}
+
+html[dir='rtl'] h1,
+html[dir='rtl'] h2,
+html[dir='rtl'] h3 {
+  letter-spacing: 0;
 }
 
 a {
@@ -173,9 +193,13 @@ a {
   font-family: var(--gw-font-display);
   font-size: 1.55rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   text-decoration: none;
   color: #fff;
+}
+
+html[dir='rtl'] .gw-wordmark {
+  letter-spacing: 0.02em;
 }
 
 .gw-wordmark-dot {
@@ -276,8 +300,12 @@ a {
 .gw-footer-brand {
   font-family: var(--gw-font-display);
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   color: #fff;
+}
+
+html[dir='rtl'] .gw-footer-brand {
+  letter-spacing: 0.02em;
 }
 
 .gw-footer-tag {
@@ -1881,7 +1909,7 @@ a {
   }
 }
 
-/* Numerals read better in the body face; Reem Kufi's Arabic-Indic digits are stylised. */
+/* Numerals stay on the body face for tabular clarity. */
 .gw-giftcard-amount,
 .gw-amount-lg,
 .gw-total strong,
@@ -1890,4 +1918,5 @@ a {
 .gw-step-num {
   font-family: var(--gw-font-body);
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }

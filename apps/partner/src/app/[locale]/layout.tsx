@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { getLocaleDirection, isSupportedLocale } from '@gifty/config';
 import '@gifty/ui/styles.css';
-import '@fontsource-variable/readex-pro';
-import '@fontsource-variable/reem-kufi';
+import '@fontsource-variable/cairo';
+import '@fontsource-variable/manrope';
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages } from 'next-intl/server';
 import { notFound } from 'next/navigation';

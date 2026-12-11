@@ -2,8 +2,11 @@
    Customer web layers its own brand CSS on top; staff apps use these tokens directly. */
 
 :root {
-  --gifty-font-display: 'Reem Kufi Variable', 'Readex Pro Variable', 'Segoe UI', sans-serif;
-  --gifty-font-body: 'Readex Pro Variable', 'Reem Kufi Variable', 'Segoe UI', sans-serif;
+  /* Cairo = Arabic/RTL; Manrope = Latin/UI. dir flips primary for comfort. */
+  --gifty-font-arabic: 'Cairo Variable', 'Manrope Variable', sans-serif;
+  --gifty-font-latin: 'Manrope Variable', 'Cairo Variable', sans-serif;
+  --gifty-font-display: var(--gifty-font-arabic);
+  --gifty-font-body: var(--gifty-font-latin);
 
   --gifty-ink: #06262b;
   --gifty-ink-soft: #0a3c40;
@@ -35,6 +38,16 @@
   --gifty-header-h: 64px;
 }
 
+html[dir='rtl'] {
+  --gifty-font-display: var(--gifty-font-arabic);
+  --gifty-font-body: var(--gifty-font-arabic);
+}
+
+html[dir='ltr'] {
+  --gifty-font-display: var(--gifty-font-latin);
+  --gifty-font-body: var(--gifty-font-latin);
+}
+
 * {
   box-sizing: border-box;
 }
@@ -46,7 +59,8 @@ body {
   background-color: var(--gifty-bg);
   color: var(--gifty-text);
   font-family: var(--gifty-font-body);
-  line-height: 1.55;
+  font-size: 16px;
+  line-height: 1.6;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -63,10 +77,16 @@ h1,
 h2,
 h3 {
   font-family: var(--gifty-font-display);
-  font-weight: 650;
-  letter-spacing: 0;
-  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
   margin: 0;
+}
+
+html[dir='rtl'] h1,
+html[dir='rtl'] h2,
+html[dir='rtl'] h3 {
+  letter-spacing: 0;
 }
 
 a {
@@ -167,9 +187,13 @@ a {
   font-family: var(--gifty-font-display);
   font-weight: 700;
   font-size: 1.4rem;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   color: #fff;
   text-decoration: none;
+}
+
+html[dir='rtl'] .gifty-logo {
+  letter-spacing: 0.02em;
 }
 
 .gifty-logo-mark {
