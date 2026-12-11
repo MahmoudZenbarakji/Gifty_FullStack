@@ -292,3 +292,97 @@ export const updateAdminProductSchema = z
   })
   .refine((value) => Object.keys(value).length > 0, { message: 'at least one field is required' });
 export type UpdateAdminProductBody = z.infer<typeof updateAdminProductSchema>;
+
+const shopCreateSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .min(1)
+    .max(64)
+    .regex(/^[A-Za-z0-9._-]+$/, 'shop code must be alphanumeric'),
+  nameAr: z.string().trim().min(1).max(200),
+  nameEn: z.string().trim().min(1).max(200),
+  city: z.string().trim().min(1).max(120),
+  address: z.string().trim().max(500).optional(),
+  openingHours: z.string().trim().max(200).optional(),
+});
+
+/** Cash limits may be zero (unlimited disabled until set). */
+const nonNegMinorUnitsString = z
+  .string()
+  .regex(/^(0|[1-9]\d{0,14})$/, 'must be a non-negative integer string in minor units');
+
+export const createAdminPartnerSchema = z.object({
+  slug: slugSchema,
+  legalName: z.string().trim().min(1).max(200),
+  displayNameAr: z.string().trim().min(1).max(200),
+  displayNameEn: z.string().trim().min(1).max(200),
+  dailyCashLimitMinor: nonNegMinorUnitsString.optional(),
+  totalCashLimitMinor: nonNegMinorUnitsString.optional(),
+  commissionBps: z.number().int().min(0).max(9_999).optional(),
+  status: tenantStatusSchema.optional(),
+  shop: shopCreateSchema.optional(),
+});
+export type CreateAdminPartnerBody = z.infer<typeof createAdminPartnerSchema>;
+
+export const updateAdminPartnerSchema = z
+  .object({
+    legalName: z.string().trim().min(1).max(200).optional(),
+    displayNameAr: z.string().trim().min(1).max(200).optional(),
+    displayNameEn: z.string().trim().min(1).max(200).optional(),
+    dailyCashLimitMinor: nonNegMinorUnitsString.optional(),
+    totalCashLimitMinor: nonNegMinorUnitsString.optional(),
+    commissionBps: z.number().int().min(0).max(9_999).optional(),
+    status: tenantStatusSchema.optional(),
+  })
+  .refine((value) => Object.keys(value).length > 0, { message: 'at least one field is required' });
+export type UpdateAdminPartnerBody = z.infer<typeof updateAdminPartnerSchema>;
+
+const optionalStaffPassword = z
+  .string()
+  .min(12)
+  .max(128)
+  .regex(/[A-Za-z]/, 'password must include a letter')
+  .regex(/[0-9]/, 'password must include a digit')
+  .optional();
+
+export const createMerchantStaffSchema = z
+  .object({
+    email: z.string().trim().email().max(255),
+    displayName: z.string().trim().min(1).max(160),
+    role: z.enum(['merchant_admin', 'merchant_branch_manager', 'merchant_cashier']),
+    branchId: z.string().uuid().nullable().optional(),
+    password: optionalStaffPassword,
+  })
+  .superRefine((value, ctx) => {
+    if (value.role !== 'merchant_admin' && !value.branchId) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'branchId is required for this role',
+        path: ['branchId'],
+      });
+    }
+  });
+export type CreateMerchantStaffBody = z.infer<typeof createMerchantStaffSchema>;
+
+export const createPartnerStaffSchema = z.object({
+  email: z.string().trim().email().max(255),
+  displayName: z.string().trim().min(1).max(160),
+  role: z.enum(['partner_admin', 'partner_shop_manager', 'partner_cashier']),
+  shopId: z.string().uuid(),
+  password: optionalStaffPassword,
+});
+export type CreatePartnerStaffBody = z.infer<typeof createPartnerStaffSchema>;
+
+export const updateStaffStatusSchema = z.object({
+  status: z.enum(['active', 'suspended']),
+});
+export type UpdateStaffStatusBody = z.infer<typeof updateStaffStatusSchema>;
+
+export const resetStaffCredentialsSchema = z.object({
+  /** Optional admin-chosen password; omit to auto-generate. */
+  password: optionalStaffPassword,
+  /** Must be true — resets wipe the previous TOTP secret permanently. */
+  confirm: z.literal(true),
+});
+export type ResetStaffCredentialsBody = z.infer<typeof resetStaffCredentialsSchema>;

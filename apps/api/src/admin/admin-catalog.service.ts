@@ -25,6 +25,7 @@ import { DATABASE_TOKEN } from '../infra/infra.module';
 import { AuditService } from '../common/audit.service';
 import { ApiException } from '../common/errors';
 import type { RequestMeta } from '../common/request-context';
+import { AdminStaffService } from './admin-staff.service';
 
 type CategoryRow = typeof catalogCategories.$inferSelect;
 type MerchantRow = typeof merchants.$inferSelect;
@@ -101,6 +102,7 @@ export class AdminCatalogService {
   constructor(
     @Inject(DATABASE_TOKEN) private readonly database: DatabaseHandle,
     private readonly audit: AuditService,
+    private readonly staff: AdminStaffService,
   ) {}
 
   async listCategories(): Promise<ListDto<CatalogCategoryDto>> {
@@ -221,7 +223,7 @@ export class AdminCatalogService {
     if (!merchant) {
       throw new ApiException(HttpStatus.NOT_FOUND, 'MERCHANT_NOT_FOUND', 'Merchant not found');
     }
-    const [branches, products, productCountRow, branchCountRow] = await Promise.all([
+    const [branches, products, productCountRow, branchCountRow, staff] = await Promise.all([
       this.database.db
         .select()
         .from(merchantBranches)
@@ -234,6 +236,7 @@ export class AdminCatalogService {
         .orderBy(desc(giftCardProducts.createdAt)),
       this.database.db.select({ n: count() }).from(giftCardProducts).where(eq(giftCardProducts.merchantId, id)),
       this.database.db.select({ n: count() }).from(merchantBranches).where(eq(merchantBranches.merchantId, id)),
+      this.staff.listMerchantStaff(id),
     ]);
 
     return {
@@ -243,6 +246,7 @@ export class AdminCatalogService {
       }),
       branches: branches.map(toBranchDto),
       products: products.map(toProductDto),
+      staff,
     };
   }
 

@@ -58,6 +58,16 @@ export class SessionService {
       );
   }
 
+  /** Revoke every active session for a user (disable / credential reset). */
+  async revokeAllForUser(userId: string): Promise<number> {
+    const revoked = await this.database.db
+      .update(sessions)
+      .set({ revokedAt: new Date() })
+      .where(and(eq(sessions.userId, userId), isNull(sessions.revokedAt)))
+      .returning({ id: sessions.id });
+    return revoked.length;
+  }
+
   /**
    * Admin sessions end after ADMIN_SESSION_IDLE_MINUTES without a request. Activity is recorded at
    * most once a minute so a busy dashboard does not write on every call.
