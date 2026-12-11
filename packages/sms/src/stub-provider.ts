@@ -4,7 +4,7 @@ import { silentSmsLogger, type OtpSms, type SmsLogger, type SmsProvider, type Sm
 /**
  * Local / CI / pre-marketing provider: nothing leaves the process. It logs a masked destination and
  * never the code or the message text. Test environments read the code from the API response
- * (OTP_EXPOSE_DEV_CODE), not from logs.
+ * (auto for local/testing stub, or OTP_EXPOSE_DEV_CODE), not from logs.
  */
 export class StubSmsProvider implements SmsProvider {
   readonly name = 'stub';

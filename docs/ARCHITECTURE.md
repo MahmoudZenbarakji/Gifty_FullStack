@@ -109,7 +109,7 @@ CI (`.github/workflows/ci.yml`) validates on every push and pull request:
 ## 5. Phase 2 — Customer Purchase & Partner Cash Flow
 
 ### 5.1 Flow
-1. **Customer** signs in with a phone OTP (`/auth/otp/request`, `/auth/otp/verify`; delivery goes through `@gifty/sms` — `SMS_PROVIDER=stub` or the generic `http` gateway adapter, see [sms.md](./sms.md); the code is returned in the response only when `APP_ENV` is `local`/`testing` and `OTP_EXPOSE_DEV_CODE=true`, and is never logged).
+1. **Customer** signs in with a phone OTP (`/auth/otp/request`, `/auth/otp/verify`; delivery goes through `@gifty/sms` — `SMS_PROVIDER=stub` or the generic `http` gateway adapter, see [sms.md](./sms.md); the code is returned in the response only when `APP_ENV` is `local`/`testing` and (`SMS_PROVIDER=stub` or `OTP_EXPOSE_DEV_CODE=true`), and is never logged).
 2. Customer picks a merchant gift card (`GET /catalog/merchants`) and creates an order (`POST /orders`, `Idempotency-Key`).
 3. Customer pays either by **partner cash** (`POST /orders/:id/pay/partner-cash` → unique payment code + QR, state *Pending*) or via the **stub online provider** (`/pay/online`, simulate success/fail, plus a signed webhook).
 4. **Partner staff** (partner realm, password + mandatory TOTP, scope from `user_roles`) look up the code and press **Redeem** (`POST /partner/payment-codes/:id/redeem`, `Idempotency-Key`).

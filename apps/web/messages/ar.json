@@ -78,9 +78,14 @@
     "signedInTitle": "أنت مسجّل الدخول",
     "continue": "متابعة",
     "devBannerTitle": "وضع العرض المحلي",
-    "devBannerBody": "لا تُرسل رسائل SMS. يظهر الرمز هنا مباشرة. اختر رقماً تجريبياً للبدء.",
-    "devCodeTitle": "رمزك (للعرض المحلي فقط)",
-    "useCode": "أدخله"
+    "devBannerBody": "لا تُرسل رسائل SMS. بعد الإرسال يظهر الرمز المكوّن من 6 أرقام في الشاشة التالية. اختر رقماً تجريبياً للبدء.",
+    "devCodeTitle": "رمزك (محلي / SMS وهمي فقط)",
+    "useCode": "أدخله",
+    "copyCode": "نسخ",
+    "copiedCode": "تم النسخ",
+    "devCodeMissingTitle": "وضع SMS الوهمي مفعّل لكن الرمز غير ظاهر",
+    "devCodeMissingBody": "الـ API يستخدم SMS_PROVIDER=stub دون إرجاع الرمز. ضع هذه الأسطر في ملف .env الخاص بالـ API، أعد تشغيله، ثم اطلب رمزاً جديداً:",
+    "devCodeMissingEnv": "APP_ENV=local\nSMS_PROVIDER=stub\nOTP_EXPOSE_DEV_CODE=true\nNEXT_PUBLIC_APP_ENV=local"
   },
   "buy": {
     "amount": "المبلغ",

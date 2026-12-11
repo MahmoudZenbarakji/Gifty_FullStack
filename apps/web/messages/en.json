@@ -78,9 +78,14 @@
     "signedInTitle": "You are signed in",
     "continue": "Continue",
     "devBannerTitle": "Local demo mode",
-    "devBannerBody": "No SMS is sent. The code appears right here. Pick a demo number to start.",
-    "devCodeTitle": "Your code (local demo only)",
-    "useCode": "Fill it in"
+    "devBannerBody": "No SMS is sent. After you send the code, the 6 digits appear on the next screen. Pick a demo number to start.",
+    "devCodeTitle": "Your code (local / stub SMS only)",
+    "useCode": "Fill it in",
+    "copyCode": "Copy",
+    "copiedCode": "Copied",
+    "devCodeMissingTitle": "Stub SMS is on, but no code was returned",
+    "devCodeMissingBody": "The API used SMS_PROVIDER=stub without exposing the OTP. Put these lines in the API .env, restart the API, and request a new code:",
+    "devCodeMissingEnv": "APP_ENV=local\nSMS_PROVIDER=stub\nOTP_EXPOSE_DEV_CODE=true\nNEXT_PUBLIC_APP_ENV=local"
   },
   "buy": {
     "amount": "Amount",
