@@ -36,9 +36,11 @@ describe.skipIf(!process.env.DATABASE_URL)('Gift share + unbox API', () => {
     expect(publicGet.body.balanceMinor).toBeTruthy();
     expect(publicGet.body.merchantNameAr).toBeTruthy();
     expect(publicGet.body.giftOpenedAt).toBeNull();
-    expect(JSON.stringify(publicGet.body)).not.toMatch(/code(?!Last)/i);
+    expect(publicGet.body.maskedCode).toMatch(/^\*{4}-\*{4}-\*{4}-.{4}$/);
     expect(publicGet.body).not.toHaveProperty('code');
     expect(publicGet.body).not.toHaveProperty('cardId');
+    expect(publicGet.body).not.toHaveProperty('codeEncrypted');
+    expect(publicGet.body).not.toHaveProperty('codeHash');
 
     const open = await h.api('POST', `/gifts/${token}/open`, { body: {} });
     expect(open.status).toBe(200);
