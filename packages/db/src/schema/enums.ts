@@ -72,6 +72,8 @@ export const paymentMethodEnum = pgEnum('payment_method', [
   'mtn_cash',
   'shamcash',
   'partner_cash',
+  /** Merchant one-off exception issue (compensation / in-store gift); not a customer purchase rail. */
+  'merchant_exception',
 ]);
 
 export const paymentIntentStatusEnum = pgEnum('payment_intent_status', [

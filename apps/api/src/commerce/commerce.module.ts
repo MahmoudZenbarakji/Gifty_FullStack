@@ -8,6 +8,7 @@ import { LiveEventsService } from '../live/live-events.service';
 import { LiveController } from '../live/live.controller';
 import { MerchantController } from '../merchant/merchant.controller';
 import { MerchantCardsService } from '../merchant/merchant-cards.service';
+import { MerchantProductsService } from '../merchant/merchant-products.service';
 import { PartnerController } from '../partner/partner.controller';
 import { PartnerCodesService } from '../partner/partner-codes.service';
 import { PaymentWebhookService } from '../payments/payment-webhook.service';
@@ -41,6 +42,7 @@ import { OrdersService } from './orders.service';
     CardsService,
     PartnerCodesService,
     MerchantCardsService,
+    MerchantProductsService,
     LiveEventsService,
     ReportsService,
   ],

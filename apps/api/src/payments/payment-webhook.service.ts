@@ -110,6 +110,10 @@ export class PaymentWebhookService {
       if (!order) {
         return finish('ignored_unknown_intent');
       }
+      // Online rails only; partner_cash and merchant_exception are not PSP webhook paths.
+      if (intent.rail === 'partner_cash' || intent.rail === 'merchant_exception') {
+        return finish('ignored_unknown_intent');
+      }
       const result = await this.issuance.confirmPaymentAndIssueCard(tx, {
         orderId: order.id,
         via: 'online',
