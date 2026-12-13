@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowIcon, CheckIcon } from './Icons';
 import { MerchantAvatar } from './MerchantArt';
+import { OrderShareGift } from './OrderShareGift';
 import { Link } from '@/i18n/navigation';
 import { brandVars } from '@/lib/brand';
 import { ApiCallError, callApi, newIdempotencyKey } from '@/lib/client';
@@ -143,6 +144,8 @@ export function OrderView({ initial, locale }: { initial: OrderDto; locale: stri
           ) : null}
         </section>
       ) : null}
+
+      {order.status === 'paid' && order.cardId ? <OrderShareGift cardId={order.cardId} locale={locale} /> : null}
 
       {order.status === 'voided' ? (
         <p className="gw-error" role="status" data-testid="order-voided">

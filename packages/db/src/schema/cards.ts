@@ -49,6 +49,9 @@ export const giftCards = pgTable(
     currencyCode: char('currency_code', { length: 3 }).notNull(),
     issuedAt: timestamp('issued_at', { withTimezone: true }).defaultNow().notNull(),
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    /** Opaque share link for the gift unbox experience; never the card code. */
+    shareToken: varchar('share_token', { length: 64 }).unique(),
+    giftOpenedAt: timestamp('gift_opened_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },
@@ -66,5 +69,6 @@ export const giftCards = pgTable(
     check('chk_gift_cards_voided_zero', sql`${table.status}::text <> 'voided' OR ${table.balanceMinor} = 0`),
     unique('uq_gift_cards_id_merchant').on(table.id, table.merchantId),
     index('idx_gift_cards_merchant').on(table.merchantId),
+    index('idx_gift_cards_share_token').on(table.shareToken),
   ],
 );

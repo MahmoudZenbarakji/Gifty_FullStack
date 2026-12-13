@@ -114,11 +114,40 @@ export interface CardHistoryItemDto {
 export interface CardDetailDto extends CardSummaryDto {
   readonly orderId: string;
   readonly history: readonly CardHistoryItemDto[];
+  /** Present once the owner has created a gift share link. */
+  readonly shareToken?: string | null;
+  /** When the recipient opened the gift link (null until first open). */
+  readonly giftOpenedAt?: string | null;
 }
 
 export interface RevealedCodeDto {
   readonly cardId: string;
   readonly code: string;
+}
+
+/** Owner response after ensuring a shareable gift link exists. */
+export interface GiftShareLinkDto {
+  readonly cardId: string;
+  readonly shareToken: string;
+  readonly path: string;
+  readonly giftOpenedAt: string | null;
+}
+
+/**
+ * Public gift unbox payload. Never includes the full card code — only merchant,
+ * amounts, and opened state for the recipient animation.
+ */
+export interface GiftUnboxDto {
+  readonly shareToken: string;
+  readonly merchantNameAr: string;
+  readonly merchantNameEn: string;
+  readonly merchantBrandColor: string | null;
+  readonly balanceMinor: string;
+  readonly faceValueMinor: string;
+  readonly currencyCode: string;
+  readonly status: GiftCardStatus;
+  readonly maskedCode: string;
+  readonly giftOpenedAt: string | null;
 }
 
 export interface SessionUserDto {

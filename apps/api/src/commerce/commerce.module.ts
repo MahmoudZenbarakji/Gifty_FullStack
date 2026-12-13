@@ -3,6 +3,7 @@ import { AuthModule } from '../auth/auth.module';
 import { CardIssuanceService } from '../cards/card-issuance.service';
 import { CardsController } from '../cards/cards.controller';
 import { CardsService } from '../cards/cards.service';
+import { GiftsController } from '../cards/gifts.controller';
 import { LiveEventsService } from '../live/live-events.service';
 import { LiveController } from '../live/live.controller';
 import { MerchantController } from '../merchant/merchant.controller';
@@ -25,6 +26,7 @@ import { OrdersService } from './orders.service';
     OrdersController,
     LiveController,
     CardsController,
+    GiftsController,
     PartnerController,
     MerchantController,
     PartnerReportsController,

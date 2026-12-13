@@ -192,6 +192,27 @@
     "remaining": "المتبقي",
     "details": "تفاصيل البطاقة"
   },
+  "gift": {
+    "brand": "GIFTY",
+    "pageLabel": "هدية GIFTY",
+    "shareTitle": "أرسلها كهدية",
+    "shareBody": "انسخ الرابط أو أرسله عبر واتساب. يفتح المستلم صندوقاً أنيقاً ليكشف البطاقة.",
+    "copyLink": "نسخ رابط الهدية",
+    "copied": "تم نسخ الرابط",
+    "whatsapp": "واتساب",
+    "whatsappText": "هدية لك من GIFTY — افتح الرابط لتكشف بطاقتك:",
+    "openedHint": "المستلم فتح الهدية.",
+    "waitingOpen": "بانتظار فتح الهدية…",
+    "tapToOpen": "المس لفتح الهدية",
+    "forYou": "هدية لك",
+    "revealedTitle": "GIFTY",
+    "revealedBody": "بطاقة هدية من {merchant}",
+    "balance": "الرصيد",
+    "errors": {
+      "generic": "تعذّر إنشاء رابط الهدية. حاول مرة أخرى.",
+      "CARD_NOT_SHAREABLE": "لا يمكن مشاركة هذه البطاقة."
+    }
+  },
   "categories": {
     "cafe": "مقاهٍ",
     "sweets": "حلويات",
