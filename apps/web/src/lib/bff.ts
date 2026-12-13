@@ -1,8 +1,9 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { SESSION_COOKIE, apiBaseUrl } from './server';
 
-const ALLOWED_GET = /^(catalog\/|orders(\/|$)|cards(\/|$)|auth\/me$)/;
-const ALLOWED_POST = /^(auth\/otp\/request$|orders(\/|$)|cards\/[0-9a-f-]{36}\/reveal$)/;
+const ALLOWED_GET = /^(catalog\/|orders(\/|$)|cards(\/|$)|gifts\/[A-Za-z0-9_-]{32,64}$|auth\/me$)/;
+const ALLOWED_POST =
+  /^(auth\/otp\/request$|orders(\/|$)|cards\/[0-9a-f-]{36}\/(reveal|share)$|gifts\/[A-Za-z0-9_-]{32,64}\/open$)/;
 
 /** Same-origin check for state-changing calls (defence in depth on top of SameSite=Lax). */
 function sameOrigin(request: NextRequest): boolean {

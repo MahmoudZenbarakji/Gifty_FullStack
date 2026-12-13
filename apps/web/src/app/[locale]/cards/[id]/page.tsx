@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { AppFrame } from '@/components/AppFrame';
 import { GiftCardArt } from '@/components/MerchantArt';
 import { RevealCode } from '@/components/RevealCode';
+import { ShareGift } from '@/components/ShareGift';
 import { redirect } from '@/i18n/navigation';
 import { dateTime, money } from '@/lib/format';
 import { apiGet, getSession } from '@/lib/server';
@@ -74,12 +75,23 @@ export default async function CardPage({ params }: { params: Promise<{ locale: s
             </dl>
           </section>
 
-          <section className="gw-panel gw-enter" style={{ ['--i' as string]: 2 }}>
+          {card.status !== 'voided' && card.status !== 'blocked' ? (
+            <section className="gw-panel gw-enter" style={{ ['--i' as string]: 2 }}>
+              <ShareGift
+                cardId={card.id}
+                locale={locale}
+                initialToken={card.shareToken}
+                giftOpenedAt={card.giftOpenedAt}
+              />
+            </section>
+          ) : null}
+
+          <section className="gw-panel gw-enter" style={{ ['--i' as string]: 3 }}>
             <h3>{t('code')}</h3>
             <RevealCode cardId={card.id} />
           </section>
 
-          <section className="gw-panel gw-enter" style={{ ['--i' as string]: 3 }}>
+          <section className="gw-panel gw-enter" style={{ ['--i' as string]: 4 }}>
             <h3>{t('history')}</h3>
             <ul className="gw-timeline">
               {card.history.map((item) => (

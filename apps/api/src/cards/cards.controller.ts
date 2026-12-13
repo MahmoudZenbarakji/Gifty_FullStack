@@ -38,4 +38,11 @@ export class CardsController {
   ) {
     return this.cards.reveal(actor, id, readRequestMeta(request));
   }
+
+  @Post(':id/share')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Create or return a gift share link for this card' })
+  share(@CurrentActor() actor: ActorContext, @Param('id', ParseUUIDPipe) id: string) {
+    return this.cards.ensureShareLink(actor, id);
+  }
 }

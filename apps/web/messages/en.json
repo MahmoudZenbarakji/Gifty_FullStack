@@ -192,6 +192,27 @@
     "remaining": "Remaining",
     "details": "Card details"
   },
+  "gift": {
+    "brand": "GIFTY",
+    "pageLabel": "GIFTY gift",
+    "shareTitle": "Send as a gift",
+    "shareBody": "Copy the link or share on WhatsApp. The recipient opens an elegant box to reveal the card.",
+    "copyLink": "Copy gift link",
+    "copied": "Link copied",
+    "whatsapp": "WhatsApp",
+    "whatsappText": "A gift for you from GIFTY — open the link to reveal your card:",
+    "openedHint": "The recipient opened the gift.",
+    "waitingOpen": "Waiting for the gift to be opened…",
+    "tapToOpen": "Tap to open the gift",
+    "forYou": "A gift for you",
+    "revealedTitle": "GIFTY",
+    "revealedBody": "A gift card from {merchant}",
+    "balance": "Balance",
+    "errors": {
+      "generic": "Could not create the gift link. Please try again.",
+      "CARD_NOT_SHAREABLE": "This card cannot be shared."
+    }
+  },
   "categories": {
     "cafe": "Cafés",
     "sweets": "Sweets",
