@@ -553,6 +553,7 @@
     "STAFF_ANONYMIZED": "That staff account was anonymized.",
     "BRANCH_NOT_FOUND": "Branch not found on this merchant.",
     "SHOP_NOT_FOUND": "Shop not found on this partner.",
+    "SCHEMA_OUT_OF_DATE": "Database is behind this app version. On the server run: pnpm db:migrate, then restart the API.",
     "generic": "Something went wrong. Please try again.",
     "ITEM_IN_SETTLEMENT": "This item is part of a settlement. Reject or withdraw the settlement before correcting it.",
     "NOTHING_TO_SETTLE": "Nothing to settle in this period.",
