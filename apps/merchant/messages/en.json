@@ -7,6 +7,7 @@
   "nav": {
     "deduct": "Deduct",
     "transactions": "Transactions",
+    "templates": "Templates",
     "logout": "Sign out",
     "reports": "Reports"
   },
@@ -158,5 +159,99 @@
     "commissionCol": "Commission",
     "net": "Net payout",
     "reference": "Payment reference"
+  },
+  "templates": {
+    "title": "Product templates",
+    "subtitle": "Define sellable amount templates. Category is auto-attached from your onboarding. Real cards still come from purchase or Redeem; the exception below is for rare cases only.",
+    "categoryTitle": "Store category",
+    "categoryBound": "Category: {name} ({slug}) — applied automatically to every template.",
+    "categoryMissing": "No category is assigned yet. Ask GIFTY admin to attach your onboarding category before exception issues.",
+    "categoryHint": "You cannot pick a different category here. The admin catalog remains the source of truth.",
+    "listTitle": "Sellable templates",
+    "empty": "No templates yet. Create the first one below.",
+    "loadFailed": "Could not load templates.",
+    "columns": {
+      "name": "Name",
+      "amounts": "Amounts",
+      "validity": "Validity",
+      "status": "Status"
+    },
+    "status": {
+      "active": "Active",
+      "inactive": "Inactive"
+    },
+    "form": {
+      "createTitle": "New template",
+      "editTitle": "Edit template",
+      "nameAr": "Arabic name",
+      "nameEn": "English name",
+      "fixedAmounts": "Fixed amounts (SYP)",
+      "fixedHint": "Comma-separated majors, e.g. 10000, 25000, 50000",
+      "allowCustom": "Allow custom amount within min/max",
+      "minAmount": "Minimum",
+      "maxAmount": "Maximum",
+      "validityDays": "Validity days",
+      "active": "Active (visible to customers)",
+      "days": "{days} days",
+      "customRange": "Custom {min}–{max}",
+      "create": "Create template",
+      "creating": "Creating…",
+      "save": "Save",
+      "saving": "Saving…",
+      "edit": "Edit",
+      "cancel": "Cancel",
+      "created": "Template created.",
+      "updated": "Template updated."
+    },
+    "exception": {
+      "title": "Exception issue (one-off)",
+      "hint": "For compensation or an in-store gift only. Logged, auto-bound to your category, and amount must match an active template — not a daily free mint of arbitrary amounts.",
+      "noProducts": "Create an active template first before issuing an exception.",
+      "product": "Template",
+      "tiers": "Pick a template amount",
+      "amount": "Amount",
+      "phone": "Customer phone",
+      "displayName": "Customer name (optional)",
+      "reasonKind": "Exception reason",
+      "kinds": {
+        "compensation": "Compensation",
+        "in_store_gift": "In-store gift",
+        "other": "Other"
+      },
+      "reason": "Details (at least 10 characters)",
+      "reasonHint": "Stored in the audit log. Do not include card codes.",
+      "submit": "Issue exception card",
+      "submitting": "Issuing…",
+      "success": "Card issued. Copy the code now — it will not be shown here again.",
+      "next": "Issue another",
+      "result": {
+        "code": "Card code",
+        "amount": "Amount",
+        "customer": "Customer",
+        "category": "Category",
+        "expires": "Expires",
+        "onceHint": "Hand the code to the customer immediately. Purchase and Redeem remain the primary issuance paths."
+      },
+      "errors": {
+        "INVALID_AMOUNT": "Amount is not allowed for this template.",
+        "INVALID_DESTINATION": "Phone number is invalid.",
+        "PRODUCT_NOT_FOUND": "Template not found or inactive.",
+        "CATEGORY_REQUIRED": "Your store has no onboarding category. Contact GIFTY admin.",
+        "MERCHANT_INACTIVE": "Merchant account is not active.",
+        "VALIDATION_FAILED": "Check the fields and try again.",
+        "UNAUTHORIZED": "Session expired. Sign in again.",
+        "FORBIDDEN": "Your role cannot issue exceptions.",
+        "IDEMPOTENCY_KEY_REUSED": "This request was already used with different details.",
+        "RATE_LIMITED": "Too many requests today. Try later.",
+        "generic": "Could not issue. Please try again."
+      }
+    },
+    "errors": {
+      "INVALID_AMOUNT": "Enter valid SYP amounts.",
+      "VALIDATION_FAILED": "Provide fixed amounts or allow a custom amount.",
+      "UNAUTHORIZED": "Session expired. Sign in again.",
+      "FORBIDDEN": "Your role cannot manage templates.",
+      "generic": "Something went wrong. Please try again."
+    }
   }
 }

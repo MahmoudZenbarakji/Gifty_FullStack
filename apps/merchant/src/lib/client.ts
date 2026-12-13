@@ -16,7 +16,7 @@ export function newIdempotencyKey(prefix: string): string {
 
 export async function callApi<T>(
   path: string,
-  options: { method?: 'GET' | 'POST'; body?: unknown; idempotencyKey?: string } = {},
+  options: { method?: 'GET' | 'POST' | 'PATCH'; body?: unknown; idempotencyKey?: string } = {},
 ): Promise<T> {
   const response = await fetch(path, {
     method: options.method ?? (options.body !== undefined ? 'POST' : 'GET'),

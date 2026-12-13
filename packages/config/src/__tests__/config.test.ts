@@ -51,6 +51,10 @@ describe('@gifty/config auth & RBAC rules', () => {
     expect(roleMatchesRealm('merchant_cashier', 'partner_staff')).toBe(false);
     expect(hasPermission('merchant_cashier', 'merchant:cards:deduct')).toBe(true);
     expect(hasPermission('merchant_cashier', 'merchant:staff:manage')).toBe(false);
+    expect(hasPermission('merchant_cashier', 'merchant:products:manage')).toBe(false);
+    expect(hasPermission('merchant_admin', 'merchant:products:manage')).toBe(true);
+    expect(hasPermission('merchant_admin', 'merchant:cards:issue_exception')).toBe(true);
+    expect(hasPermission('merchant_branch_manager', 'merchant:cards:issue_exception')).toBe(false);
     expect(hasPermission('company_auditor', 'admin:ledger:read')).toBe(true);
     expect(hasPermission('company_auditor', 'admin:approvals:decide')).toBe(false);
   });

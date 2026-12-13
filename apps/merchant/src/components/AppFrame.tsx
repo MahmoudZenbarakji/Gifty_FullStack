@@ -19,15 +19,19 @@ export async function AppFrame({
   title: string;
   subtitle: string;
   switchPath?: string;
-  active?: 'deduct' | 'transactions' | 'reports';
+  active?: 'deduct' | 'transactions' | 'reports' | 'templates';
   children: ReactNode;
 }) {
   const t = await getTranslations();
   const nextLocale = locale === 'ar' ? 'en' : 'ar';
   const session = signedIn ? await getSession() : null;
   const canReport = session !== null && session.role !== 'merchant_cashier';
+  const canTemplates = session !== null && session.role === 'merchant_admin';
 
-  const navLink = (key: 'deduct' | 'transactions' | 'reports', href: '/' | '/transactions' | '/reports') => (
+  const navLink = (
+    key: 'deduct' | 'transactions' | 'reports' | 'templates',
+    href: '/' | '/transactions' | '/reports' | '/templates',
+  ) => (
     <Link className="gifty-nav-link" href={href} aria-current={active === key ? 'page' : undefined}>
       {t(`nav.${key}`)}
     </Link>
@@ -50,6 +54,7 @@ export async function AppFrame({
           <>
             {navLink('deduct', '/')}
             {navLink('transactions', '/transactions')}
+            {canTemplates ? navLink('templates', '/templates') : null}
             {canReport ? navLink('reports', '/reports') : null}
             <LogoutButton />
           </>

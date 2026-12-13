@@ -20,6 +20,7 @@ interface OrderEventPayload {
 const LIVE_ORDER_EVENTS: Record<string, { status: OrderLiveEventDto['status']; notify: string | null }> = {
   ORDER_PAID_BY_PARTNER: { status: 'paid', notify: 'card_issued' },
   ORDER_PAID_ONLINE: { status: 'paid', notify: 'card_issued' },
+  ORDER_PAID_MERCHANT_EXCEPTION: { status: 'paid', notify: 'card_issued' },
   ORDER_EXPIRED: { status: 'expired', notify: 'order_expired' },
 };
 

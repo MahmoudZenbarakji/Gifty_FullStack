@@ -1,5 +1,11 @@
 export type OrderStatus = 'pending_payment' | 'paid' | 'cancelled' | 'expired' | 'voided';
-export type PaymentMethod = 'bank_card' | 'syriatel_cash' | 'mtn_cash' | 'shamcash' | 'partner_cash';
+export type PaymentMethod =
+  | 'bank_card'
+  | 'syriatel_cash'
+  | 'mtn_cash'
+  | 'shamcash'
+  | 'partner_cash'
+  | 'merchant_exception';
 export type PaymentCodeStatus = 'pending' | 'paid' | 'expired' | 'cancelled' | 'voided';
 export type GiftCardStatus = 'active' | 'partially_used' | 'fully_used' | 'expired' | 'blocked' | 'voided';
 
@@ -220,7 +226,12 @@ export interface RedemptionListDto {
 }
 
 export interface OrderLiveEventDto {
-  readonly type: 'snapshot' | 'ORDER_PAID_BY_PARTNER' | 'ORDER_PAID_ONLINE' | 'ORDER_EXPIRED';
+  readonly type:
+    | 'snapshot'
+    | 'ORDER_PAID_BY_PARTNER'
+    | 'ORDER_PAID_ONLINE'
+    | 'ORDER_PAID_MERCHANT_EXCEPTION'
+    | 'ORDER_EXPIRED';
   readonly orderId: string;
   readonly status: OrderStatus;
   readonly cardId: string | null;
@@ -282,6 +293,58 @@ export interface DeductionListDto {
   readonly items: readonly DeductionReceiptDto[];
   readonly todayTotalMinor: string;
   readonly currencyCode: string;
+}
+
+/** Sellable gift-card template owned by the signed-in merchant (category inherited from onboarding). */
+export interface MerchantProductDto {
+  readonly id: string;
+  readonly merchantId: string;
+  readonly nameAr: string;
+  readonly nameEn: string;
+  readonly descriptionAr: string | null;
+  readonly descriptionEn: string | null;
+  readonly currencyCode: string;
+  readonly fixedAmountsMinor: readonly string[];
+  readonly allowCustomAmount: boolean;
+  readonly minAmountMinor: string;
+  readonly maxAmountMinor: string;
+  readonly validityDays: number;
+  readonly status: 'active' | 'suspended' | 'contract_ended';
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+/** Onboarding category auto-attached to every merchant product / exception issue. */
+export interface MerchantCategoryContextDto {
+  readonly slug: string;
+  readonly nameAr: string;
+  readonly nameEn: string;
+  readonly status: 'active' | 'suspended' | 'contract_ended';
+}
+
+export interface MerchantProductsListDto {
+  readonly category: MerchantCategoryContextDto | null;
+  readonly currencyCode: string;
+  readonly items: readonly MerchantProductDto[];
+}
+
+export type ExceptionReasonKind = 'compensation' | 'in_store_gift' | 'other';
+
+/** Returned once after a logged exception issue; plaintext `code` is never re-fetched. */
+export interface MerchantExceptionIssueDto {
+  readonly cardId: string;
+  readonly orderId: string;
+  readonly orderNumber: string;
+  readonly productId: string;
+  readonly amountMinor: string;
+  readonly currencyCode: string;
+  readonly maskedCode: string;
+  /** Plaintext card code, shown once so staff can hand the gift to the customer. */
+  readonly code: string;
+  readonly expiresAt: string;
+  readonly customerPhoneMasked: string;
+  readonly categorySlug: string | null;
+  readonly reasonKind: ExceptionReasonKind;
 }
 
 export interface MerchantBranchDto {

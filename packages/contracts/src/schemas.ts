@@ -386,3 +386,26 @@ export const resetStaffCredentialsSchema = z.object({
   confirm: z.literal(true),
 });
 export type ResetStaffCredentialsBody = z.infer<typeof resetStaffCredentialsSchema>;
+
+/** Merchant product templates reuse the admin product shape; category is never chosen by merchants. */
+export const createMerchantProductSchema = createAdminProductSchema;
+export type CreateMerchantProductBody = CreateAdminProductBody;
+
+export const updateMerchantProductSchema = updateAdminProductSchema;
+export type UpdateMerchantProductBody = UpdateAdminProductBody;
+
+export const EXCEPTION_REASON_KINDS = ['compensation', 'in_store_gift', 'other'] as const;
+
+/**
+ * One-off exception card issue: amount must match an existing product template
+ * (fixed tier or allowed custom range). Not a free-form mint of arbitrary amounts.
+ */
+export const issueExceptionCardSchema = z.object({
+  productId: z.string().uuid(),
+  amountMinor: minorUnitsString,
+  customerPhone: z.string().trim().min(8).max(32),
+  customerDisplayName: z.string().trim().min(1).max(160).optional(),
+  reasonKind: z.enum(EXCEPTION_REASON_KINDS),
+  reason: correctionReasonSchema,
+});
+export type IssueExceptionCardBody = z.infer<typeof issueExceptionCardSchema>;

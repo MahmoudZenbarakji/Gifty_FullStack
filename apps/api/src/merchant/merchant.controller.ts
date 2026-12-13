@@ -1,11 +1,28 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { ActorContext } from '@gifty/config';
 import {
+  createMerchantProductSchema,
   deductCardSchema,
+  issueExceptionCardSchema,
   lookupCardSchema,
+  updateMerchantProductSchema,
+  type CreateMerchantProductBody,
   type DeductCardBody,
+  type IssueExceptionCardBody,
   type LookupCardBody,
+  type UpdateMerchantProductBody,
 } from '@gifty/contracts';
 import {
   CurrentActor,
@@ -20,6 +37,7 @@ import { assertIdempotencyKey } from '../common/idempotent';
 import { readIdempotencyKey, readRequestMeta } from '../common/request-context';
 import { ZodValidationPipe } from '../common/zod.pipe';
 import { MerchantCardsService } from './merchant-cards.service';
+import { MerchantProductsService } from './merchant-products.service';
 
 @ApiTags('merchant')
 @Controller('merchant')
@@ -27,7 +45,10 @@ import { MerchantCardsService } from './merchant-cards.service';
 @RequireRealm('merchant_staff')
 @RequireTotp()
 export class MerchantController {
-  constructor(private readonly cards: MerchantCardsService) {}
+  constructor(
+    private readonly cards: MerchantCardsService,
+    private readonly products: MerchantProductsService,
+  ) {}
 
   @Get('me')
   @RequirePermissions('merchant:cards:lookup')
@@ -41,6 +62,55 @@ export class MerchantController {
   @ApiOperation({ summary: 'Active branches the staff member can deduct for' })
   branches(@CurrentActor() actor: ActorContext) {
     return this.cards.branches(actor);
+  }
+
+  @Get('products')
+  @RequirePermissions('merchant:cards:lookup')
+  @ApiOperation({
+    summary: 'List sellable product templates for this merchant (category auto-attached from onboarding)',
+  })
+  listProducts(@CurrentActor() actor: ActorContext) {
+    return this.products.list(actor);
+  }
+
+  @Post('products')
+  @HttpCode(201)
+  @RequirePermissions('merchant:products:manage')
+  @ApiOperation({ summary: 'Create a sellable product template under this merchant (no category picker)' })
+  createProduct(
+    @CurrentActor() actor: ActorContext,
+    @Body(new ZodValidationPipe(createMerchantProductSchema)) body: CreateMerchantProductBody,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.products.create(actor, body, readRequestMeta(request));
+  }
+
+  @Patch('products/:id')
+  @RequirePermissions('merchant:products:manage')
+  @ApiOperation({ summary: 'Update a sellable product template (amounts, status, copy)' })
+  updateProduct(
+    @CurrentActor() actor: ActorContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(updateMerchantProductSchema)) body: UpdateMerchantProductBody,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.products.update(actor, id, body, readRequestMeta(request));
+  }
+
+  @Post('cards/exception-issue')
+  @HttpCode(201)
+  @RequirePermissions('merchant:cards:issue_exception')
+  @ApiOperation({
+    summary:
+      'Logged one-off exception card issue (compensation / in-store gift); amount must match a product template; category auto-bound',
+  })
+  issueException(
+    @CurrentActor() actor: ActorContext,
+    @Body(new ZodValidationPipe(issueExceptionCardSchema)) body: IssueExceptionCardBody,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    const key = assertIdempotencyKey(readIdempotencyKey(request));
+    return this.products.issueException(actor, body, key, readRequestMeta(request));
   }
 
   @Post('cards/lookup')
@@ -71,7 +141,7 @@ export class MerchantController {
 
   @Get('deductions')
   @RequirePermissions('merchant:cards:deduct')
-  @ApiOperation({ summary: 'Recent deductions for the staff member\'s branch (whole merchant for admins)' })
+  @ApiOperation({ summary: "Recent deductions for the staff member's branch (whole merchant for admins)" })
   list(@CurrentActor() actor: ActorContext) {
     return this.cards.list(actor);
   }

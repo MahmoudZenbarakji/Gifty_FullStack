@@ -37,6 +37,8 @@ export const PERMISSIONS = [
   // Merchant
   'merchant:cards:lookup',
   'merchant:cards:deduct',
+  'merchant:cards:issue_exception',
+  'merchant:products:manage',
   'merchant:reports:read',
   'merchant:staff:manage',
   // Partner
@@ -88,6 +90,8 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   merchant_admin: [
     'merchant:cards:lookup',
     'merchant:cards:deduct',
+    'merchant:cards:issue_exception',
+    'merchant:products:manage',
     'merchant:reports:read',
     'merchant:staff:manage',
   ],

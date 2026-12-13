@@ -3,9 +3,12 @@ import { SESSION_COOKIE, apiBaseUrl } from './server';
 
 const UUID = '[0-9a-f-]{36}';
 const ALLOWED_GET = new RegExp(
-  `^(merchant/(me|branches|deductions|settlements)$|merchant/deductions/${UUID}$|merchant/reports/(summary|receipts|receipts\\.csv)$)`,
+  `^(merchant/(me|branches|deductions|settlements|products)$|merchant/deductions/${UUID}$|merchant/reports/(summary|receipts|receipts\\.csv)$)`,
 );
-const ALLOWED_POST = new RegExp(`^(merchant/cards/lookup$|merchant/cards/${UUID}/deduct$)`);
+const ALLOWED_POST = new RegExp(
+  `^(merchant/cards/lookup$|merchant/cards/${UUID}/deduct$|merchant/products$|merchant/cards/exception-issue$)`,
+);
+const ALLOWED_PATCH = new RegExp(`^merchant/products/${UUID}$`);
 
 /** Same-origin check for state-changing calls (defence in depth on top of SameSite=Lax). */
 function sameOrigin(request: NextRequest): boolean {
@@ -23,7 +26,14 @@ function sameOrigin(request: NextRequest): boolean {
 export async function proxyToApi(request: NextRequest, segments: readonly string[]): Promise<Response> {
   const path = segments.join('/');
   const method = request.method.toUpperCase();
-  const allowed = method === 'GET' ? ALLOWED_GET.test(path) : method === 'POST' && ALLOWED_POST.test(path);
+  const allowed =
+    method === 'GET'
+      ? ALLOWED_GET.test(path)
+      : method === 'POST'
+        ? ALLOWED_POST.test(path)
+        : method === 'PATCH'
+          ? ALLOWED_PATCH.test(path)
+          : false;
   if (!allowed || segments.some((s) => s === '..' || s === '.')) {
     return NextResponse.json({ code: 'NOT_FOUND', message: 'Not found' }, { status: 404 });
   }
