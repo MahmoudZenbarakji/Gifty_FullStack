@@ -21,7 +21,7 @@
     "demo:totp": "pnpm --filter @gifty/api --silent demo:totp"
   },
   "devDependencies": {
-    "turbo": "^2.5.4",
+    "turbo": "^2.11.14",
     "typescript": "5.9.3"
   },
   "pnpm": {
