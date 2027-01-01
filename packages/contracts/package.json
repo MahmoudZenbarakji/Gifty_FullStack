@@ -22,7 +22,7 @@
   },
   "devDependencies": {
     "@gifty/config": "workspace:*",
-    "@types/node": "^22.15.0",
+    "@types/node": "^26.6.12",
     "eslint": "^9.39.5",
     "typescript": "5.9.3",
     "vitest": "^3.2.7"
