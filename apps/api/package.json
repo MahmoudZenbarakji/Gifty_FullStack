@@ -22,7 +22,7 @@
     "@gifty/db": "workspace:*",
     "@gifty/sms": "workspace:*",
     "@gifty/domain": "workspace:*",
-    "@nestjs/common": "^11.2.12",
+    "@nestjs/common": "^12.7.6",
     "@nestjs/core": "^11.2.12",
     "@nestjs/platform-fastify": "^11.2.12",
     "@nestjs/swagger": "^12.1.3",
